@@ -12,8 +12,10 @@ async function start(dbFile=':memory:') {
   const app=createApp({dbFile});
   await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+app.server.address().port;
-  return {...app,close:()=>new Promise(resolve=>app.server.close(resolve)),request:async(route,payload)=>{
-    const response=await fetch(base+'/api'+route,payload?{method:'POST',headers:{'Content-Type':'application/json',Origin:base},body:JSON.stringify(payload)}:{});
+  return {...app,close:()=>new Promise(resolve=>{app.server.close(resolve);app.server.closeAllConnections()}),request:async(route,payload)=>{
+    // These servers are short-lived fixtures. Do not retain pooled connections
+    // between fixtures on Node.js 24, where idle clients can hold the test process open.
+    const response=await fetch(base+'/api'+route,payload?{method:'POST',headers:{'Content-Type':'application/json',Origin:base,Connection:'close'},body:JSON.stringify(payload)}:{headers:{Connection:'close'}});
     return {status:response.status,data:await response.json()};
   }};
 }
