@@ -6,6 +6,7 @@ const crypto=require('node:crypto');
 const {promisify}=require('node:util');
 const {DatabaseSync}=require('node:sqlite');
 const {passwordStatus,nicknameStatus}=require('./assets/account-rules.js');
+const {matchingSeeds}=require('./assets/en.js');
 const scrypt=promisify(crypto.scrypt);
 const CATEGORIES=['攻略','討論','玩家創作','活動','官方消息'];
 const WORLDS=['sky','night','all'];
@@ -98,7 +99,13 @@ function createApp({dbFile=path.join(__dirname,'data','xingxu.sqlite')}={}){
    const clauses=['p.hidden=0'],params=[];const q=(url.searchParams.get('q')||'').slice(0,120),category=url.searchParams.get('category'),world=url.searchParams.get('world'),view=url.searchParams.get('view');
    if(category&&CATEGORIES.includes(category)){clauses.push('p.category=?');params.push(category)}
    if(world&&world!=='all'&&WORLDS.includes(world)){clauses.push('p.world=?');params.push(world)}
-   if(q){clauses.push("(p.title LIKE ? ESCAPE '\\' OR p.body LIKE ? ESCAPE '\\')");const needle='%'+q.replace(/[\\%_]/g,'\\$&')+'%';params.push(needle,needle)}
+   if(q){
+    const needle='%'+q.replace(/[\\%_]/g,'\\$&')+'%';
+    const seedTitles=url.searchParams.get('lang')==='en'?matchingSeeds(q):[];
+    const translated=seedTitles.length?' OR (p.seed=1 AND p.title IN ('+seedTitles.map(()=>'?').join(',')+'))':'';
+    clauses.push("(p.title LIKE ? ESCAPE '\\' OR p.body LIKE ? ESCAPE '\\'"+translated+")");
+    params.push(needle,needle,...seedTitles);
+   }
    if(view==='bookmarks'||view==='mine'){const account=requireUser(req);clauses.push(view==='mine'?'p.user_id=?':"EXISTS(SELECT 1 FROM reactions r WHERE r.post_id=p.id AND r.user_id=? AND r.kind='bookmark')");params.push(account.id)}
    const page=Math.max(1,Math.min(100000,Math.floor(Number(url.searchParams.get('page'))||1))),offset=(page-1)*12;
    const where=' WHERE '+clauses.join(' AND '),total=db.prepare('SELECT count(*) AS count FROM posts p'+where).get(...params).count;

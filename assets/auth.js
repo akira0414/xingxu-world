@@ -20,7 +20,7 @@
     const ruleList = document.getElementById('password-rules');
     const ruleElements = rules.passwordStatus('').checks.map(check => {
       const item = document.createElement('li');
-      item.textContent = check.label;
+      item.textContent = t(check.label);
       item.dataset.rule = check.id;
       item.dataset.passed = 'false';
       ruleList.append(item);
@@ -28,20 +28,26 @@
     });
 
     function status(element, text, state) {
-      element.textContent = text;
+      element.dataset.message = text;
+      element.textContent = t(text);
       element.dataset.state = state;
     }
 
     function render() {
       const register = mode === 'register';
+      dialog.setAttribute('aria-busy', String(submitting));
+      dialog.querySelector('[data-close]').disabled = submitting;
       const name = rules.nicknameStatus(nameInput.value);
       const policy = rules.passwordStatus(password.value);
-      ruleElements.forEach((item, index) => item.dataset.passed = String(policy.checks[index].passed));
+      ruleElements.forEach((item, index) => {
+        item.textContent = t(policy.checks[index].label);
+        item.dataset.passed = String(policy.checks[index].passed);
+      });
       const meter = document.getElementById('password-strength');
       meter.dataset.strength = policy.strength;
       meter.setAttribute('aria-valuenow', String(policy.strength));
-      meter.setAttribute('aria-valuetext', policy.label);
-      document.getElementById('password-strength-label').textContent = policy.label;
+      meter.setAttribute('aria-valuetext', t(policy.label));
+      document.getElementById('password-strength-label').textContent = t(policy.label);
       password.setAttribute('aria-invalid', String(register && password.value.length > 0 && !policy.valid));
       const confirmed = confirmation.value.length > 0 && confirmation.value === password.value;
       status(confirmStatus, confirmation.value ? (confirmed ? '✓ 兩次密碼一致。' : '兩次密碼不一致。') : '', confirmed ? 'match' : 'mismatch');
@@ -55,7 +61,7 @@
       retry.hidden = availability !== 'error';
       retry.disabled = submitting;
       const hint = document.getElementById('registration-status');
-      hint.textContent = ready ? '✓ 名稱與密碼檢查通過，可以建立帳號。' : '請填妥信箱、使用可用名稱，並完成所有密碼規則與確認。';
+      hint.textContent = t(ready ? '✓ 名稱與密碼檢查通過，可以建立帳號。' : '請填妥信箱、使用可用名稱，並完成所有密碼規則與確認。');
     }
 
     async function checkName() {
@@ -73,13 +79,25 @@
         const result = await api('/nickname-availability?' + new URLSearchParams({ nickname: name.name }));
         if (request !== requestNumber || mode !== 'register' || name.key !== rules.nicknameStatus(nameInput.value).key) return;
         availability = result.available ? 'available' : 'taken'; checkedKey = name.key;
-        status(nameStatus, result.available ? '✓ ' + result.message : result.message, availability);
+        status(nameStatus, result.available ? '✓ 名稱可以使用。' : '這個帳號名稱已有人使用。', availability);
       } catch (failure) {
         if (request !== requestNumber || mode !== 'register') return;
         availability = 'error'; checkedKey = '';
         status(nameStatus, '目前無法檢查名稱，請按「重新檢查名稱」再試。', 'error');
       }
       render();
+    }
+
+    function updateLabels() {
+      const register = mode === 'register';
+      document.getElementById('auth-heading').textContent = t(register ? '建立星序帳號' : '登入星序');
+      submit.textContent = t(submitting ? '處理中…' : register ? '建立星序帳號' : '登入星序');
+      password.placeholder = t(register ? '設定符合下方規則的密碼' : '輸入你的密碼');
+      document.getElementById('password-help').textContent = t(register ? '密碼在你的瀏覽器即時檢查；不會為了評分而傳送至伺服器。' : '輸入註冊時設定的密碼。');
+      const visible = password.type === 'text';
+      toggle.innerHTML = icon(visible ? 'eyeOff' : 'eye');
+      toggle.setAttribute('aria-label', t(visible ? '隱藏密碼' : '顯示密碼'));
+      toggle.setAttribute('aria-pressed', String(visible));
     }
 
     function setMode(next) {
@@ -92,12 +110,11 @@
       document.getElementById('confirm-password-field').hidden = !register;
       document.getElementById('password-feedback').hidden = !register;
       document.getElementById('registration-status').hidden = !register;
-      document.getElementById('auth-heading').textContent = register ? '加入想像的旅程' : '歡迎回到星序';
-      submit.textContent = register ? '建立星序帳號' : '登入星序';
+      updateLabels();
       password.autocomplete = register ? 'new-password' : 'current-password';
-      password.placeholder = register ? '設定符合下方規則的密碼' : '輸入你的密碼';
+      if (register) password.minLength = 10;
+      else password.removeAttribute('minlength');
       password.setAttribute('aria-describedby', register ? 'password-help password-rules password-strength-label' : 'password-help');
-      document.getElementById('password-help').textContent = register ? '密碼在你的瀏覽器即時檢查；不會為了評分而傳送至伺服器。' : '輸入註冊時設定的密碼。';
       error.textContent = ''; status(nameStatus, '', 'idle');
       modeButtons.forEach(button => {
         const active = button.dataset.authMode === mode;
@@ -126,14 +143,11 @@
     toggle.addEventListener('click', () => {
       const visible = password.type === 'password';
       password.type = confirmation.type = visible ? 'text' : 'password';
-      toggle.textContent = visible ? '隱藏' : '顯示';
-      toggle.setAttribute('aria-label', visible ? '隱藏密碼' : '顯示密碼');
-      toggle.setAttribute('aria-pressed', String(visible));
+      updateLabels();
     });
     dialog.addEventListener('close', () => {
       clearTimeout(checkTimer); requestNumber++;
       form.reset(); password.type = confirmation.type = 'password';
-      toggle.textContent = '顯示'; toggle.setAttribute('aria-label', '顯示密碼'); toggle.setAttribute('aria-pressed', 'false');
       setMode('login');
     });
     form.addEventListener('submit', async event => {
@@ -143,15 +157,15 @@
       if (submit.disabled || !form.reportValidity()) return;
       const route = mode, data = Object.fromEntries(new FormData(form));
       delete data.passwordConfirm;
-      submitting = true; render();
+      submitting = true; updateLabels(); render();
       let user;
       try {
         const result = await api('/' + route, { method: 'POST', body: JSON.stringify(data) });
         user = result.user;
       } catch (failure) {
-        error.textContent = failure.message;
+        error.textContent = t(failure.message);
         if (route === 'register' && failure.status === 409) checkName();
-      } finally { submitting = false; render(); }
+      } finally { submitting = false; updateLabels(); render(); }
       if (!user) return;
       dialog.close();
       await onAuthenticated(user);

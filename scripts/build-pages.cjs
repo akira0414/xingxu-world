@@ -10,7 +10,7 @@ const repository=process.env.GITHUB_REPOSITORY||'akira0414/xingxu-world';
 if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository))throw new Error('Invalid repository name');
 for(const file of ['index.html','community.html','admin.html']){
  const source=fs.readFileSync(path.join(root,file),'utf8');
- fs.writeFileSync(path.join(out,file),source.replace('<script defer src="assets/shared.js"></script>','<script src="assets/site-mode.js"></script><script defer src="assets/demo.js"></script><script defer src="assets/shared.js"></script>'));
+ fs.writeFileSync(path.join(out,file),source.replace('<script defer src="assets/en.js"></script>','<script src="assets/site-mode.js"></script><script defer src="assets/demo.js"></script><script defer src="assets/en.js"></script>'));
 }
 fs.writeFileSync(path.join(out,'assets','site-mode.js'),'window.XINGXU_DEMO = '+JSON.stringify({readOnly:true,repository})+';\n');
 // Build original seed content from a fresh in-memory database, never local member data.

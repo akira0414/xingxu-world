@@ -14,7 +14,10 @@
    let matches=[...posts];const p=url.searchParams,category=p.get('category'),world=p.get('world'),q=(p.get('q')||'').trim().toLowerCase();
    if(category&&category!=='all')matches=matches.filter(post=>post.category===category);
    if(world&&world!=='all')matches=matches.filter(post=>post.world===world);
-   if(q)matches=matches.filter(post=>(post.title+' '+post.body).toLowerCase().includes(q));
+   if(q){
+    const translated=p.get('lang')==='en'?window.xingxuMatchingEnglishSeeds?.(q)||[]:[];
+    matches=matches.filter(post=>(post.title+' '+post.body).toLowerCase().includes(q)||(post.seed&&translated.includes(post.title)));
+   }
    if(p.get('sort')==='popular')matches.sort((a,b)=>b.likes-a.likes||b.created_at.localeCompare(a.created_at));
    if(['bookmarks','mine'].includes(p.get('view')))throw new Error(message);
    const page=Math.max(1,Math.floor(Number(p.get('page'))||1));
@@ -26,6 +29,6 @@
  };
  const notice=document.createElement('aside');notice.className='demo-notice';notice.setAttribute('aria-label','展示模式說明');
  const text=document.createElement('span');text.textContent='GitHub Pages 展示版 · 可瀏覽、搜尋與切換世界；會員與發文需在本機執行。';
- const link=document.createElement('a');link.textContent='原始碼與啟動說明 ↗';link.href='https://github.com/'+window.XINGXU_DEMO.repository+'#快速開始';
+ const link=document.createElement('a');link.textContent='原始碼與啟動說明';link.target='_blank';link.rel='noopener';link.href='https://github.com/'+window.XINGXU_DEMO.repository+'#快速開始';
  notice.append(text,link);document.body.append(notice);document.body.classList.add('pages-demo');
 })();
