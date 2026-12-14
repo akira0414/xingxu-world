@@ -85,8 +85,7 @@ const messages = Object.fromEntries(
 主視覺切換|Hero scene controls
 顯示雲境之間|Show Skybound Fantasy
 顯示夜航紀事|Show Celestial Chronicles
-暫停場景輪播|Pause slideshow
-播放場景輪播|Play slideshow
+向下探索|Scroll to explore
 章節導覽|Section navigation
 漂浮島嶼與青綠色雲海中的巨大星環|Floating islands and a giant star ring above teal clouds
 了解雲境之間|About Skybound Fantasy
@@ -171,6 +170,25 @@ AI 生成內容請清楚註明。|Label AI-generated content clearly.
 尚未輸入|Not entered
 安全度依長度、字元種類與常見模式估計，僅供參考。|Strength is estimated from length, character variety, and common patterns.
 確認密碼|Confirm password
+驗證碼|Verification code
+寄送驗證碼|Send verification code
+我已閱讀並同意使用條款與隱私說明。|I have read and agree to the terms of use and privacy notice.
+使用條款與隱私說明|Terms of use and privacy notice
+請尊重其他會員與創作權利，並清楚註明 AI 生成內容。帳號信箱用於登入和驗證，驗證郵件由寄信服務送達。社群會顯示你的暱稱與公開發表的內容。|Respect other members and creators, and clearly label AI-generated content. Your email address is used for sign-in and verification. A mail service delivers verification messages. The community displays your nickname and public posts.
+其他登入方式|Other sign-in options
+使用 Google 登入|Sign in with Google
+使用 LINE 登入|Sign in with LINE
+使用 Facebook 登入|Sign in with Facebook
+此登入方式尚未啟用。|This sign-in option is unavailable.
+請輸入電子信箱。|Enter your email address.
+請輸入密碼。|Enter your password.
+請輸入六位數驗證碼。|Enter the six-digit verification code.
+請閱讀並同意使用條款與隱私說明。|Read and agree to the terms of use and privacy notice.
+驗證碼已寄出，請查收信箱。|Check your inbox for the verification code.
+驗證郵件服務尚未啟用。|Verification email is unavailable.
+驗證碼錯誤或已失效，請重新確認或寄送。|The code is incorrect or expired. Check it or request a new one.
+請等待一分鐘後再寄送驗證碼。|Wait one minute before requesting another code.
+目前無法寄送驗證碼，請稍後再試。|Could not send a verification code. Try again later.
 登入星序|Sign in to Xingxu
 符合全部規則後即可建立帳號。|Meet the requirements to create your account.
 本機測試帳號 · 尚未提供信箱驗證或密碼重設。|Local test accounts · Email verification and password reset are unavailable.

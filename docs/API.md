@@ -21,21 +21,24 @@
 | --- | --- | --- |
 | GET | /me | user 為 null 或目前會員的 id／nickname／role |
 | GET | /nickname-availability?nickname=名稱 | 即時查詢帳號名稱，回傳 available 與 message |
+| POST | /registration-code | 寄發六位數驗證碼，成功 200 |
 | POST | /register | 建立會員並登入，成功 201 |
 | POST | /login | 登入，成功 200 |
 | POST | /logout | 清除目前工作階段 |
 
-註冊範例：
+先以 `{ "email": "traveler@example.test" }` 呼叫 `/registration-code`。驗證碼綁定信箱，十分鐘內有效，成功註冊後失效。驗證失敗回傳 422。暱稱由伺服器產生，也可提交選填的 `nickname`。
+
+註冊範例
 
 ```json
-{ "email": "traveler@example.test", "password": "Sky!River83@Cloud", "nickname": "雲海旅人" }
+{ "email": "traveler@example.test", "password": "Sky!River83@Cloud", "code": "654321", "acceptedTerms": true }
 ```
 
 登入僅需 email 與 password。信箱最長 254 字元，不分英文大小寫且不可重複。帳號名稱需 2～24 字元，以 NFKC、首尾空白移除、內部連續空白合併及英文小寫產生唯一鍵，資料庫索引也會阻止並行重複註冊。名稱查詢無需登入，不回傳會員資料；重複名稱註冊回傳 409。
 
-新註冊密碼 10～128 字元，須同時包含英文大寫、小寫、數字與特殊符號，不能包含空白或控制字元。伺服器不會先去除新密碼的空白後再接受；規則不符回傳 400。確認密碼是前端表單檢查，不是 API 必填欄位。前端與後端共用 assets/account-rules.js；密碼評分只在瀏覽器進行。
+新註冊密碼 10～128 字元，須同時包含英文大寫、小寫、數字與特殊符號，不能包含空白或控制字元。伺服器不會先去除新密碼的空白後再接受；規則不符回傳 400。確認密碼是前端表單檢查，不是 API 必填欄位。前端與後端共用 assets/account-rules.js。
 
-既有帳號登入沿用先前的長度／首尾空白處理，不強制舊密碼符合新註冊規則。工作階段保存七天，尚無信箱驗證與密碼復原。
+既有帳號登入沿用先前的長度／首尾空白處理，不強制舊密碼符合新註冊規則。工作階段保存七天，尚無密碼復原。
 
 ## 貼文與互動
 

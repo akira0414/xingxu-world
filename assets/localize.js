@@ -40,9 +40,11 @@
   const language = document.getElementById('site-language');
   const theme = document.getElementById('site-theme');
   language.value = preferences.language;
-  theme.value = preferences.theme;
   language.addEventListener('change', () => preferences.set('language', language.value));
-  theme.addEventListener('change', () => preferences.set('theme', theme.value));
+  if (theme) {
+    theme.value = preferences.theme;
+    theme.addEventListener('change', () => preferences.set('theme', theme.value));
+  }
 
   function setOpen(open) {
     panel.hidden = !open;

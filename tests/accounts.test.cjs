@@ -9,10 +9,11 @@ const {createApp}=require('../server.cjs');
 const rules=require('../assets/account-rules.js');
 
 async function start(dbFile=':memory:') {
-  const app=createApp({dbFile});
+  const codes=new Map();
+  const app=createApp({dbFile,sendRegistrationMail:async ({email,code})=>codes.set(email,code)});
   await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+app.server.address().port;
-  return {...app,close:()=>new Promise(resolve=>{app.server.close(resolve);app.server.closeAllConnections()}),request:async(route,payload)=>{
+  return {...app,codes,close:()=>new Promise(resolve=>{app.server.close(resolve);app.server.closeAllConnections()}),request:async(route,payload)=>{
     // These servers are short-lived fixtures. Do not retain pooled connections
     // between fixtures on Node.js 24, where idle clients can hold the test process open.
     const response=await fetch(base+'/api'+route,payload?{method:'POST',headers:{'Content-Type':'application/json',Origin:base,Connection:'close'},body:JSON.stringify(payload)}:{headers:{Connection:'close'}});
@@ -38,20 +39,23 @@ test('前後端共用密碼與帳號規則',()=>{
 
 test('即時名稱可用性與註冊唯一性，包含大小寫、全形及並行註冊',async t=>{
   const app=await start();t.after(app.close);
-  const register=(nickname,email)=>app.request('/register',{nickname,email,password:'Sky!River83@Cloud'});
+  async function register(nickname,email,verify=false) {
+    if(verify)assert.equal((await app.request('/registration-code',{email})).status,200);
+    return app.request('/register',{nickname,email,password:'Sky!River83@Cloud',code:app.codes.get(email),acceptedTerms:true});
+  }
   const check=name=>app.request('/nickname-availability?'+new URLSearchParams({nickname:name}));
   assert.equal((await check('Aurora')).data.available,true);
   assert.equal((await check('A')).status,400);
-  assert.equal((await register('Aurora','first@example.test')).status,201);
+  assert.equal((await register('Aurora','first@example.test',true)).status,201);
   assert.equal((await check('ＡＵＲＯＲＡ')).data.available,false);
   assert.equal((await register('aUrOrA','second@example.test')).status,409);
   assert.equal((await register('Ａｕｒｏｒａ','third@example.test')).status,409);
   assert.equal((await register('星序觀測站','official-copy@example.test')).status,409);
-  assert.equal((await register(' Cloud   Walker ','cloud@example.test')).status,201);
+  assert.equal((await register(' Cloud   Walker ','cloud@example.test',true)).status,201);
   assert.equal((await register('cloud walker','duplicate-cloud@example.test')).status,409);
   assert.equal((await register('AnotherName','FIRST@example.test')).status,409);
   assert.equal((await app.request('/register',{nickname:'WeakPassword',email:'weak@example.test',password:'lowercaseonly12'})).status,400);
-  const race=await Promise.all([register('RaceVoyager','race-one@example.test'),register('ＲＡＣＥＶＯＹＡＧＥＲ','race-two@example.test')]);
+  const race=await Promise.all([register('RaceVoyager','race-one@example.test',true),register('ＲＡＣＥＶＯＹＡＧＥＲ','race-two@example.test',true)]);
   assert.deepEqual(race.map(result=>result.status).sort(),[201,409]);
   assert.equal(app.db.prepare('SELECT count(*) AS total FROM users WHERE nickname_key=?').get('racevoyager').total,1);
   assert.equal((await check('RaceVoyager')).data.available,false);
@@ -88,4 +92,24 @@ test('舊資料庫自動遷移並保留既有帳號、顯示名稱與舊密碼�
   }finally{await app.close()}
   app=await start(file);
   try{assert.equal((await app.request('/nickname-availability?nickname=LegacyName')).data.available,false);assert.equal(app.db.prepare("SELECT count(*) AS n FROM users WHERE role='member'").get().n,2)}finally{await app.close()}
+});
+
+test('信箱驗證與條款同意均由後端檢查',async t=>{
+  const app=await start();t.after(app.close);
+  const email='verified@example.test', password='Sky!River83@Cloud';
+  const register=data=>app.request('/register',{email,password,acceptedTerms:true,...data});
+  assert.equal((await register({code:'000000'})).status,422);
+  const sent=await app.request('/registration-code',{email});
+  assert.deepEqual(sent,{status:200,data:{ok:true}});
+  assert.equal((await app.request('/registration-code',{email})).status,429);
+  const code=app.codes.get(email);
+  assert.match(code,/^[0-9]{6}$/);
+  assert.equal((await register({code,acceptedTerms:false})).status,400);
+  assert.equal((await register({code:'000000'})).status,422);
+  assert.equal((await app.request('/register',{email:'other@example.test',password,acceptedTerms:true,code})).status,422);
+  const verified=await register({code});
+  assert.equal(verified.status,201);
+  assert.match(verified.data.user.nickname,/^旅人-/);
+  assert.ok(app.db.prepare('SELECT terms_accepted_at FROM users WHERE email=?').get(email).terms_accepted_at);
+  assert.equal((await register({code})).status,409);
 });

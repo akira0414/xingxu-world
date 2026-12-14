@@ -2,7 +2,8 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createApp}=require('../server.cjs');
 test('雙站網站與社群完整流程',async t=>{
- const {server,db}=createApp({dbFile:':memory:'});
+ const codes=new Map();
+ const {server,db}=createApp({dbFile:':memory:',sendRegistrationMail:async ({email,code})=>codes.set(email,code)});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  t.after(()=>new Promise(resolve=>{
   server.close(resolve);
@@ -33,7 +34,8 @@ test('雙站網站與社群完整流程',async t=>{
   assert.equal((await guest('/api/admin')).status,401);
  });
  await t.test('註冊、重複帳號驗證、密碼雜湊與 HttpOnly 工作階段',async()=>{
-  const result=await post(member,'/api/register',{email:'traveler@example.test',password:'UniqueTestPassword123!',nickname:'測試旅人'});assert.equal(result.status,201);memberId=result.data.user.id;assert.match(result.headers.get('set-cookie'),/HttpOnly/);assert.match(result.headers.get('set-cookie'),/SameSite=Strict/);
+  assert.equal((await post(member,'/api/registration-code',{email:'traveler@example.test'})).status,200);
+  const result=await post(member,'/api/register',{email:'traveler@example.test',code:codes.get('traveler@example.test'),acceptedTerms:true,password:'UniqueTestPassword123!',nickname:'測試旅人'});assert.equal(result.status,201);memberId=result.data.user.id;assert.match(result.headers.get('set-cookie'),/HttpOnly/);assert.match(result.headers.get('set-cookie'),/SameSite=Strict/);
   assert.equal((await member('/api/me')).data.user.nickname,'測試旅人');
   const saved=db.prepare('SELECT * FROM users WHERE id=?').get(memberId);assert.notEqual(saved.password_hash,'UniqueTestPassword123!');assert.equal(saved.password_hash.length,128);assert(saved.salt);
   assert.equal((await post(guest,'/api/register',{email:'TRAVELER@example.test',password:'UniqueTestPassword123!',nickname:'重複旅人'})).status,409);
@@ -63,7 +65,8 @@ test('雙站網站與社群完整流程',async t=>{
   const payload={targetType:'post',targetId:createdId,reason:'測試管理流程'};
   assert.equal((await post(member,'/api/reports',payload)).status,201);assert.equal((await post(member,'/api/reports',payload)).status,409);
   assert.equal((await post(member,'/api/reports',{targetType:'comment',targetId:commentId,reason:'測試留言審查'})).status,201);
-  assert.equal((await post(admin,'/api/register',{email:'manager@example.test',password:'AdminTestPassword123!',nickname:'測試管理員'})).status,201);
+  assert.equal((await post(admin,'/api/registration-code',{email:'manager@example.test'})).status,200);
+  assert.equal((await post(admin,'/api/register',{email:'manager@example.test',code:codes.get('manager@example.test'),acceptedTerms:true,password:'AdminTestPassword123!',nickname:'測試管理員'})).status,201);
   db.prepare("UPDATE users SET role='admin' WHERE email=?").run('manager@example.test');
   const reports=await admin('/api/admin');assert.equal(reports.status,200);assert.equal(reports.data.reports.length,2);
  });

@@ -34,7 +34,7 @@ test('GitHub Pages：獨立靜態產物、子路徑與唯讀互動',async t=>{
   assert.equal((await window.demoAPI('/posts?page=999')).posts.length,0);assert.equal(requests,1);
  });
  await t.test('登入、發文、留言與管理均不能在靜態展示中寫入，且不會傳送帳號密碼',async()=>{
-  for(const route of ['/login','/register','/posts','/posts/1/comments','/posts/1/like','/reports'])await assert.rejects(()=>window.demoAPI(route,{method:'POST',body:'sensitive-test-input'}),error=>error.status===405);
+  for(const route of ['/login','/register','/registration-code','/posts','/posts/1/comments','/posts/1/like','/reports'])await assert.rejects(()=>window.demoAPI(route,{method:'POST',body:'sensitive-test-input'}),error=>error.status===405);
   await assert.rejects(()=>window.demoAPI('/admin'),error=>error.status===403);assert.equal(requests,1);
  });
 });

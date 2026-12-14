@@ -5,13 +5,29 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const {promisify}=require('node:util');
 const {DatabaseSync}=require('node:sqlite');
-const {passwordStatus,nicknameStatus}=require('./assets/account-rules.js');
+const {passwordStatus,nicknameStatus,emailError}=require('./assets/account-rules.js');
 const {matchingSeeds}=require('./assets/en.js');
 const scrypt=promisify(crypto.scrypt);
 const CATEGORIES=['攻略','討論','玩家創作','活動','官方消息'];
 const WORLDS=['sky','night','all'];
 const IMAGES=['hero','city','character'];
-function createApp({dbFile=path.join(__dirname,'data','xingxu.sqlite')}={}){
+function registrationMailer() {
+ const endpoint=process.env.XINGXU_MAIL_WEBHOOK;
+ const token=process.env.XINGXU_MAIL_TOKEN;
+ if(!endpoint||!token)return null;
+ const url=new URL(endpoint);
+ if(url.protocol!=='https:')throw new Error('XINGXU_MAIL_WEBHOOK must use HTTPS.');
+ return async ({email,code})=>{
+  const response=await fetch(url,{
+   method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+   body:JSON.stringify({to:email,subject:'星序社群｜信箱驗證碼',text:'你的星序驗證碼是 '+code+'，10 分鐘內有效。'}),
+   redirect:'error',signal:AbortSignal.timeout(8000)
+  });
+  await response.body?.cancel();
+  if(!response.ok)throw new Error('Mail delivery failed.');
+ };
+}
+function createApp({dbFile=path.join(__dirname,'data','xingxu.sqlite'),sendRegistrationMail=registrationMailer()}={}){
  if(dbFile!==':memory:')fs.mkdirSync(path.dirname(dbFile),{recursive:true});
  const db=new DatabaseSync(dbFile);db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
  db.exec(`CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,nickname TEXT NOT NULL,nickname_key TEXT,salt TEXT NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'member');
@@ -26,6 +42,7 @@ function createApp({dbFile=path.join(__dirname,'data','xingxu.sqlite')}={}){
  db.exec('BEGIN IMMEDIATE');
  try {
   if(!db.prepare('PRAGMA table_info(users)').all().some(column=>column.name==='nickname_key'))db.exec('ALTER TABLE users ADD COLUMN nickname_key TEXT');
+  if(!db.prepare('PRAGMA table_info(users)').all().some(column=>column.name==='terms_accepted_at'))db.exec('ALTER TABLE users ADD COLUMN terms_accepted_at TEXT');
   const rows=db.prepare('SELECT id,nickname,nickname_key FROM users ORDER BY id').all();
   const keys=new Set(rows.filter(row=>row.nickname_key).map(row=>row.nickname_key));
   const update=db.prepare('UPDATE users SET nickname_key=? WHERE id=?');
@@ -60,6 +77,7 @@ function createApp({dbFile=path.join(__dirname,'data','xingxu.sqlite')}={}){
  function send(res,status,data,headers={}){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data))}
  function setSession(res,userId){const token=crypto.randomBytes(32).toString('hex');db.prepare('DELETE FROM sessions WHERE expires<=?').run(Date.now());db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash(token),userId,Date.now()+7*86400000);res.setHeader('Set-Cookie','xingxu_session='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800')}
  const rates=new Map();
+ const registrationCodes=new Map();
  function limit(req,key,max){const slot=Math.floor(Date.now()/60000),name=req.socket.remoteAddress+':'+key;const entry=rates.get(name);const next=entry&&entry.slot===slot?entry:{slot,count:0};next.count++;rates.set(name,next);if(next.count>max)fail(429,'操作太頻繁，請稍候一分鐘再試。')}
  async function body(req){if(!String(req.headers['content-type']||'').startsWith('application/json'))fail(415,'請使用 JSON 格式。');let bytes=0,chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>32768)fail(413,'內容太長，請縮短後重試。');chunks.push(chunk)}try{return JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}')}catch{fail(400,'資料格式不正確。')}}
  async function api(req,res,url){
@@ -77,17 +95,51 @@ function createApp({dbFile=path.join(__dirname,'data','xingxu.sqlite')}={}){
    const available=!db.prepare('SELECT id FROM users WHERE nickname_key=?').get(nickname.key);
    return send(res,200,{available,message:available?'這個帳號名稱可以使用。':'此帳號名稱已被使用，請換一個。'});
   }
+  if(route==='/registration-code'&&req.method==='POST'){
+   limit(req,'registration-code',5);
+   const data=await body(req),problem=emailError(data.email);
+   if(problem)fail(400,problem);
+   const email=data.email.trim().toLowerCase();
+   if(db.prepare('SELECT id FROM users WHERE email=?').get(email))fail(409,'此信箱已註冊，請登入。');
+   if(!sendRegistrationMail)fail(503,'驗證郵件服務尚未啟用。');
+   const time=Date.now();
+   for(const [address,entry] of registrationCodes)if(entry.expires<=time)registrationCodes.delete(address);
+   const previous=registrationCodes.get(email);
+   if(previous&&(previous.pending||time-previous.sentAt<60000))fail(429,'請等待一分鐘後再寄送驗證碼。');
+   if(registrationCodes.size>=5000&&!previous)fail(503,'目前無法寄送驗證碼，請稍後再試。');
+   const code=String(crypto.randomInt(100000,1000000));
+   const entry={digest:hash(code),expires:time+600000,sentAt:time,attempts:0,pending:true};
+   registrationCodes.set(email,entry);
+   try{
+    await sendRegistrationMail({email,code});
+    entry.pending=false;
+   }catch{
+    if(previous)registrationCodes.set(email,previous);
+    else registrationCodes.delete(email);
+    fail(503,'目前無法寄送驗證碼，請稍後再試。');
+   }
+   return send(res,200,{ok:true});
+  }
   if((route==='/register'||route==='/login')&&req.method==='POST'){
-   limit(req,'auth',12);const data=await body(req),email=text(data.email,3,254,'電子信箱').toLowerCase();
-   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))fail(400,'請輸入有效的電子信箱。');
+   limit(req,'auth',12);const data=await body(req),problem=emailError(data.email);
+   if(problem)fail(400,problem);
+   const email=data.email.trim().toLowerCase();
    const password=route==='/register'?data.password:text(data.password,10,128,'密碼');
    if(route==='/register'){
     const policy=passwordStatus(password);if(!policy.valid)fail(400,'密碼不符合規則：'+policy.checks.filter(check=>!check.passed).map(check=>check.label).join('、')+'。');
-    const name=nicknameStatus(data.nickname);if(!name.valid)fail(400,name.error);const nickname=name.name;
+    const name=nicknameStatus(data.nickname??('旅人-'+crypto.randomBytes(6).toString('hex')));if(!name.valid)fail(400,name.error);const nickname=name.name;
     if(db.prepare('SELECT id FROM users WHERE email=?').get(email))fail(409,'此信箱已註冊，請登入。');
     if(db.prepare('SELECT id FROM users WHERE nickname_key=?').get(name.key))fail(409,'此帳號名稱已被使用，請換一個。');
+    if(data.acceptedTerms!==true)fail(400,'請閱讀並同意使用條款與隱私說明。');
+    const entry=registrationCodes.get(email);
+    const invalidCode=()=>fail(422,'驗證碼錯誤或已失效，請重新確認或寄送。');
+    if(!entry||entry.pending||entry.expires<=Date.now()||entry.attempts>=5)invalidCode();
+    entry.attempts++;
+    if(typeof data.code!=='string'||!/^\d{6}$/.test(data.code)||entry.digest!==hash(data.code))invalidCode();
     const salt=crypto.randomBytes(16).toString('hex'),passwordHash=(await scrypt(password,salt,64)).toString('hex');let result;
-    try{result=db.prepare('INSERT INTO users(email,nickname,nickname_key,salt,password_hash) VALUES(?,?,?,?,?)').run(email,nickname,name.key,salt,passwordHash)}catch(error){if(String(error.message).includes('users.nickname_key'))fail(409,'此帳號名稱已被使用，請換一個。');if(String(error.message).includes('UNIQUE'))fail(409,'此信箱已註冊，請登入。');throw error}
+    if(registrationCodes.get(email)!==entry||entry.expires<=Date.now())invalidCode();
+    try{result=db.prepare('INSERT INTO users(email,nickname,nickname_key,salt,password_hash,terms_accepted_at) VALUES(?,?,?,?,?,?)').run(email,nickname,name.key,salt,passwordHash,now())}catch(error){if(String(error.message).includes('users.nickname_key'))fail(409,'此帳號名稱已被使用，請換一個。');if(String(error.message).includes('UNIQUE'))fail(409,'此信箱已註冊，請登入。');throw error}
+    registrationCodes.delete(email);
     setSession(res,Number(result.lastInsertRowid));return send(res,201,{user:{id:Number(result.lastInsertRowid),nickname,role:'member'}});
    }
    const account=db.prepare('SELECT * FROM users WHERE email=?').get(email);const derived=await scrypt(password,account?.salt||'dummy-salt-for-unknown-account',64);const expected=Buffer.from(account?.password_hash||'00'.repeat(64),'hex');

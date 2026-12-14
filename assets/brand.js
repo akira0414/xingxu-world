@@ -1,10 +1,101 @@
 (()=>{
- const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- const scene=document.querySelector('[data-scene]');let current=0,playing=!reduced,interval;
+ const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+ const reduced = motion.matches;
+ const scene=document.querySelector('[data-scene]');let current=0,interval;
  const titles=['雲境之間','夜航紀事'],subtitles=['在天空的彼端，尋找世界的回聲。','當城市入眠，星辰才開始訴說故事。'];
  function selectScene(index){current=index;scene.dataset.scene=String(index);document.querySelector('[data-hero-title]').textContent=t(titles[index]);document.querySelector('[data-hero-subtitle]').textContent=t(subtitles[index]);document.querySelector('.hero-coordinate').lastChild.textContent=' 0'+(index+1)+' / 02';document.querySelectorAll('[data-scene-button]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.sceneButton)===index)))}
- function syncPlayback(){clearInterval(interval);const button=document.querySelector('[data-autoplay]');button.textContent=playing?'Ⅱ':'▶';button.setAttribute('aria-label',t(playing?'暫停場景輪播':'播放場景輪播'));if(playing&&!document.hidden)interval=setInterval(()=>selectScene((current+1)%2),10000)}
- document.querySelectorAll('[data-scene-button]').forEach(b=>b.addEventListener('click',()=>{selectScene(Number(b.dataset.sceneButton));syncPlayback()}));document.querySelector('[data-autoplay]').addEventListener('click',()=>{playing=!playing;syncPlayback()});document.addEventListener('visibilitychange',syncPlayback);syncPlayback();
+ function syncPlayback() {
+  clearInterval(interval);
+  if (!motion.matches && !document.hidden) {
+   interval = setInterval(() => selectScene((current + 1) % titles.length), 10000);
+  }
+ }
+ document.querySelectorAll('[data-scene-button]').forEach(button => button.addEventListener('click', () => {
+  selectScene(Number(button.dataset.sceneButton));
+  syncPlayback();
+ }));
+ document.addEventListener('visibilitychange', syncPlayback);
+ motion.addEventListener('change', syncPlayback);
+ syncPlayback();
+
+ const chapterNav = document.querySelector('.section-rail');
+ const chapters = Array.from(chapterNav.querySelectorAll('a'), link => ({
+  link, section: document.getElementById(link.hash.slice(1))
+ }));
+ const wrapChapter = index => (index % chapters.length + chapters.length) % chapters.length;
+ let currentChapter = -1;
+ let atPageEnd = false;
+ let drag;
+ let suppressClick = false;
+
+ function renderWheel(index, remainder = 0) {
+  chapters.forEach(({ link }, chapterIndex) => {
+   const offset = wrapChapter(chapterIndex - index + 1) - 1;
+   const hidden = atPageEnd && !chapterNav.hasAttribute('data-dragging') && offset < 0;
+   link.style.setProperty('--rail-offset', offset + remainder);
+   link.dataset.position = hidden ? 'offscreen' : ['previous', 'current', 'next'][offset + 1];
+   link.inert = hidden;
+   if (offset === 0) link.setAttribute('aria-current', 'location');
+   else link.removeAttribute('aria-current');
+  });
+ }
+
+ function updateChapter() {
+  const readingLine = window.innerHeight * .3;
+  const reached = chapters.findLastIndex(({ section }) => section.getBoundingClientRect().top <= readingLine);
+  const index = Math.max(0, reached);
+  const pageEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+  if (index === currentChapter && pageEnd === atPageEnd) return;
+  currentChapter = index;
+  atPageEnd = pageEnd;
+  if (!drag) renderWheel(index);
+ }
+ window.addEventListener('scroll', updateChapter, { passive: true });
+ window.addEventListener('resize', updateChapter);
+ window.addEventListener('pageshow', updateChapter);
+ updateChapter();
+
+ chapterNav.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'mouse' || event.button !== 0) return;
+  suppressClick = false;
+  drag = { pointerId: event.pointerId, startY: event.clientY, startChapter: currentChapter, distance: 0 };
+ });
+ chapterNav.addEventListener('dragstart', event => event.preventDefault());
+ window.addEventListener('pointermove', event => {
+  if (drag?.pointerId !== event.pointerId) return;
+  const distance = event.clientY - drag.startY;
+  if (!suppressClick && Math.abs(distance) < 6) return;
+  if (!suppressClick) {
+   suppressClick = true;
+   chapterNav.setPointerCapture(event.pointerId);
+   chapterNav.setAttribute('data-dragging', '');
+  }
+  drag.distance = distance / 52;
+  const steps = Math.round(drag.distance);
+  renderWheel(wrapChapter(drag.startChapter + steps), steps - drag.distance);
+ });
+ function finishDrag(event) {
+  if (drag?.pointerId !== event.pointerId) return;
+  const index = wrapChapter(drag.startChapter + Math.round(drag.distance));
+  drag = undefined;
+  chapterNav.removeAttribute('data-dragging');
+  if (event.type === 'pointerup' && suppressClick && index !== currentChapter) {
+   renderWheel(index);
+   const destination = chapters[index];
+   if (location.hash !== destination.link.hash) history.pushState(null, '', destination.link.hash);
+   destination.section.scrollIntoView();
+  } else {
+   renderWheel(currentChapter);
+  }
+ }
+ window.addEventListener('pointerup', finishDrag);
+ window.addEventListener('pointercancel', finishDrag);
+ chapterNav.addEventListener('lostpointercapture', finishDrag);
+ chapterNav.addEventListener('click', event => {
+  if (!suppressClick || event.detail === 0) return;
+  event.preventDefault();
+  suppressClick = false;
+ }, true);
  if(!reduced&&window.matchMedia('(pointer:fine)').matches){document.querySelector('.brand-hero').addEventListener('pointermove',event=>{scene.style.setProperty('--px',((event.clientX/window.innerWidth-.5)*-12)+'px');scene.style.setProperty('--py',((event.clientY/window.innerHeight-.5)*-8)+'px')})}
  const characters=[{name:'白璃',role:'星圖師 · 雲境之間',quote:'「每一顆星星，都記得回家的路。」',description:'她收集散落在雲海中的星光，將未曾有人抵達的遠方，一筆一筆畫進地圖。',image:'character.png',alt:'銀髮星圖師，手持發光星盤與白綠色披風',world:'sky'},{name:'墨舟',role:'夜航者 · 夜航紀事',quote:'「天亮之前，讓我再帶你走一段。」',description:'他穿梭於沉睡的城市與星河之間，用一枚古老星盤，尋找失落在月光中的航線。',image:'city.png',alt:'月下天文城市中的深藍披風夜航者',world:'night'}];
  let characterIndex=0;

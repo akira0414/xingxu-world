@@ -13,36 +13,49 @@
       <button type="button" data-auth-mode="login" class="active" aria-pressed="true">登入</button>
       <button type="button" data-auth-mode="register" aria-pressed="false">建立帳號</button>
     </div>
-    <form id="auth-form">
-      <div class="field" id="nickname-field" hidden>
-        <label for="auth-nickname">帳號名稱（暱稱）</label>
-        <input id="auth-nickname" name="nickname" minlength="2" maxlength="24" autocomplete="nickname" aria-describedby="nickname-help nickname-status" placeholder="你希望大家怎麼稱呼你？">
-        <p class="field-help" id="nickname-help">2～24 個字元；名稱不可重複，英文大小寫及全形／半形視為相同。</p>
-        <p class="field-status" id="nickname-status" role="status" aria-live="polite"></p>
-        <button type="button" class="button-link" id="nickname-retry" hidden>重新檢查名稱</button>
+    <form id="auth-form" novalidate>
+      <div class="field">
+        <label for="auth-email">電子信箱</label>
+        <input id="auth-email" name="email" type="email" autocomplete="username" autofocus maxlength="254" placeholder="you@example.com" aria-describedby="auth-email-status">
+        <p class="field-status" id="auth-email-status" aria-live="polite"></p>
       </div>
-      <label class="field"><span>電子信箱</span><input name="email" type="email" required autocomplete="username" autofocus maxlength="254" placeholder="you@example.com"></label>
+      <div class="field" data-registration hidden>
+        <label for="auth-code">驗證碼</label>
+        <div class="auth-code-row">
+          <input id="auth-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="auth-code-status">
+          <button type="button" class="btn-secondary" id="auth-send-code">寄送驗證碼</button>
+        </div>
+        <p class="field-status" id="auth-code-status" aria-live="polite"></p>
+      </div>
       <div class="field password-field">
         <label for="auth-password">密碼</label>
-        <div class="password-input-wrap"><input id="auth-password" name="password" type="password" required maxlength="128" autocomplete="current-password" aria-describedby="password-help" placeholder="輸入你的密碼"><button type="button" class="password-toggle" id="password-toggle" aria-pressed="false" aria-label="顯示密碼" data-icon="eye"></button></div>
-        <p class="field-help" id="password-help">輸入註冊時設定的密碼。</p>
+        <div class="password-input-wrap"><input id="auth-password" name="password" type="password" maxlength="128" autocomplete="current-password" aria-describedby="auth-password-status" placeholder="輸入你的密碼"><button type="button" class="password-toggle" id="password-toggle" aria-pressed="false" aria-label="顯示密碼" data-icon="eye"></button></div>
+        <p class="field-status" id="auth-password-status" aria-live="polite"></p>
       </div>
-      <section class="password-feedback" id="password-feedback" aria-label="密碼規則與安全度" hidden>
-        <div class="password-strength-heading"><span>密碼安全度</span><strong id="password-strength-label" role="status" aria-live="polite">尚未輸入</strong></div>
-        <div id="password-strength" class="password-strength" role="meter" aria-label="密碼安全度" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" aria-valuetext="尚未輸入" data-strength="0"><span></span><span></span><span></span><span></span></div>
-        <ul class="password-rule-list" id="password-rules"></ul>
-        <p class="strength-note">安全度依長度、字元種類與常見模式估計，僅供參考。</p>
-      </section>
-      <div class="field" id="confirm-password-field" hidden>
-        <label for="auth-password-confirm">確認密碼</label>
-        <input id="auth-password-confirm" name="passwordConfirm" type="password" maxlength="128" autocomplete="new-password" disabled aria-describedby="confirm-password-status" placeholder="再次輸入密碼">
-        <p class="field-status" id="confirm-password-status" role="status" aria-live="polite"></p>
+      <div class="field" data-registration hidden>
+        <label for="auth-confirm">確認密碼</label>
+        <input id="auth-confirm" name="passwordConfirm" type="password" maxlength="128" autocomplete="new-password" aria-describedby="auth-confirm-status" placeholder="再次輸入密碼">
+        <p class="field-status" id="auth-confirm-status" aria-live="polite"></p>
+      </div>
+      <div class="field auth-consent" data-registration hidden>
+        <label><input name="acceptedTerms" type="checkbox" aria-describedby="auth-terms-status"> <span>我已閱讀並同意使用條款與隱私說明。</span></label>
+        <details><summary>使用條款與隱私說明</summary>
+          <p>請尊重其他會員與創作權利，並清楚註明 AI 生成內容。帳號信箱用於登入和驗證，驗證郵件由寄信服務送達。社群會顯示你的暱稱與公開發表的內容。</p>
+        </details>
+        <p class="field-status" id="auth-terms-status" aria-live="polite"></p>
       </div>
       <p class="form-error" id="auth-error" role="alert"></p>
       <button class="btn-primary full-width" id="auth-submit" type="submit">登入星序</button>
-      <p id="registration-status" class="field-help" role="status" hidden>符合全部規則後即可建立帳號。</p>
     </form>
-    <p class="auth-footnote">本機測試帳號 · 尚未提供信箱驗證或密碼重設。</p>
+    <div class="auth-providers" aria-label="其他登入方式">
+      <p>其他登入方式</p>
+      <div class="auth-provider-list">
+        <button type="button" class="auth-provider auth-google" data-auth-provider aria-label="使用 Google 登入"><span aria-hidden="true">G</span></button>
+        <button type="button" class="auth-provider auth-line" data-auth-provider aria-label="使用 LINE 登入"><span aria-hidden="true">LINE</span></button>
+        <button type="button" class="auth-provider auth-facebook" data-auth-provider aria-label="使用 Facebook 登入"><span aria-hidden="true">f</span></button>
+      </div>
+      <p class="field-status" id="auth-provider-status" role="status"></p>
+    </div>
   </div>
 </dialog>
 <dialog id="compose-dialog" class="community-dialog compose-dialog"><button class="dialog-close" data-close aria-label="關閉" data-icon="close"></button><div class="dialog-content"><p class="overline">LET YOUR IMAGINATION BE SEEN</p><h2>分享一個新想法</h2><form id="compose-form"><label class="field"><span>標題</span><input name="title" required minlength="3" maxlength="100" placeholder="為你的故事取個名字"></label><div class="form-row"><label class="field"><span>內容分類</span><select name="category" required><option value="玩家創作">玩家創作</option><option value="討論">討論</option><option value="攻略">攻略</option><option value="活動">活動</option></select></label><label class="field"><span>所屬世界</span><select name="world" required><option value="all">不限世界</option><option value="sky">雲境之間</option><option value="night">夜航紀事</option></select></label></div><label class="field"><span>內容</span><textarea name="body" required minlength="5" maxlength="10000" rows="6" placeholder="讓我們看看，你眼中的世界。"></textarea></label><div class="field"><span>選擇概念封面</span><div class="image-choice"><label><input type="radio" name="image" value="hero" checked><img src="assets/hero.png" alt="雲海場景封面"></label><label><input type="radio" name="image" value="character"><img src="assets/character.png" alt="星圖師角色封面"></label><label><input type="radio" name="image" value="city"><img src="assets/city.png" alt="夜航城市封面"></label></div><p class="label-small">目前提供三張原創 AI 概念封面，自訂圖片上傳待後續接入。</p></div><p class="form-error" id="compose-error" role="alert"></p><button class="btn-primary" type="submit">發布到社群</button></form></div></dialog>

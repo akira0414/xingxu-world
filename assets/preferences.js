@@ -27,6 +27,7 @@
 
   function apply() {
     root.lang = preferences.language;
+    if (root.hasAttribute('data-fixed-appearance')) return;
     root.dataset.theme = preferences.theme === 'system'
       ? (system.matches ? 'dark' : 'light')
       : preferences.theme;

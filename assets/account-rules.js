@@ -32,5 +32,12 @@
     return { valid, name, key, error: valid ? '' : '帳號名稱需 2～24 個字元，且不可包含隱藏控制字元。' };
   }
 
-  return { passwordStatus, nicknameStatus };
+  function emailError(input) {
+    const email = typeof input === 'string' ? input.trim() : '';
+    if (!email) return '請輸入電子信箱。';
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return '請輸入有效的電子信箱。';
+    return '';
+  }
+
+  return { passwordStatus, nicknameStatus, emailError };
 });
