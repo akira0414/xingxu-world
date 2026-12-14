@@ -1,0 +1,8 @@
+{
+  "name": "xingxu-world",
+  "version": "2.0.0",
+  "private": true,
+  "description": "星序品牌與玩家社群：客製化雙站原型",
+  "scripts": { "start": "node server.cjs", "test": "node --test tests/*.test.cjs", "build:pages": "node scripts/build-pages.cjs" },
+  "engines": { "node": ">=24" }
+}
