@@ -2,12 +2,22 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createApp}=require('../server.cjs');
 test('雙站網站與社群完整流程',async t=>{
- const {server,db}=createApp({dbFile:':memory:'});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));const base='http://127.0.0.1:'+server.address().port;
+ const {server,db}=createApp({dbFile:':memory:'});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(()=>new Promise(resolve=>{
+  server.close(resolve);
+  server.closeAllConnections();
+ }));
+ const base='http://127.0.0.1:'+server.address().port;
  function client(){let cookie='';return async(route,{method='GET',body,origin}={})=>{const headers={};if(cookie)headers.Cookie=cookie;if(method!=='GET'){headers['Content-Type']='application/json';headers.Origin=origin||base}const response=await fetch(base+route,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});const setCookie=response.headers.get('set-cookie');if(setCookie)cookie=setCookie.split(';')[0];const type=response.headers.get('content-type')||'';const data=type.includes('application/json')?await response.json():await response.text();return{status:response.status,data,headers:response.headers}}}
  const guest=client(),member=client(),admin=client();let createdId,commentId,memberId;
  const post=(c,url,body={})=>c(url,{method:'POST',body});
  await t.test('品牌、社群、管理頁面與原創圖片可讀；資料庫及伺服器原始碼不可被當作公開檔案取得',async()=>{
-  for(const file of ['/','/community.html','/admin.html','/assets/brand.css','/assets/community.js','/assets/hero.png','/assets/city.png','/assets/character.png'])assert.equal((await fetch(base+file)).status,200,file);
+  for(const file of ['/','/community.html','/admin.html','/assets/brand.css','/assets/community.js','/assets/hero.png','/assets/city.png','/assets/character.png']){
+   const response=await fetch(base+file);
+   assert.equal(response.status,200,file);
+   await response.arrayBuffer();
+  }
   assert.equal((await guest('/server.cjs')).status,404);assert.equal((await guest('/data/xingxu.sqlite')).status,404);
  });
  await t.test('貼文可依世界、分類與關鍵字搜尋，零結果與分頁資訊正確',async()=>{
