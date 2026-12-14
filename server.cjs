@@ -5,6 +5,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const {promisify}=require('node:util');
 const {DatabaseSync}=require('node:sqlite');
+const {passwordStatus,nicknameStatus}=require('./assets/account-rules.js');
 const scrypt=promisify(crypto.scrypt);
 const CATEGORIES=['攻略','討論','玩家創作','活動','官方消息'];
 const WORLDS=['sky','night','all'];
@@ -12,15 +13,27 @@ const IMAGES=['hero','city','character'];
 function createApp({dbFile=path.join(__dirname,'data','xingxu.sqlite')}={}){
  if(dbFile!==':memory:')fs.mkdirSync(path.dirname(dbFile),{recursive:true});
  const db=new DatabaseSync(dbFile);db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
- db.exec(`CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,nickname TEXT NOT NULL,salt TEXT NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'member');
+ db.exec(`CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,nickname TEXT NOT NULL,nickname_key TEXT,salt TEXT NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'member');
  CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),title TEXT NOT NULL,body TEXT NOT NULL,category TEXT NOT NULL,world TEXT NOT NULL,image TEXT NOT NULL,created_at TEXT NOT NULL,hidden INTEGER NOT NULL DEFAULT 0,seed INTEGER NOT NULL DEFAULT 0);
  CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY,post_id INTEGER NOT NULL REFERENCES posts(id),user_id INTEGER NOT NULL REFERENCES users(id),body TEXT NOT NULL,created_at TEXT NOT NULL,hidden INTEGER NOT NULL DEFAULT 0);
  CREATE TABLE IF NOT EXISTS reactions(user_id INTEGER NOT NULL REFERENCES users(id),post_id INTEGER NOT NULL REFERENCES posts(id),kind TEXT NOT NULL CHECK(kind IN ('like','bookmark')),PRIMARY KEY(user_id,post_id,kind));
  CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),target_type TEXT NOT NULL CHECK(target_type IN ('post','comment')),target_id INTEGER NOT NULL,reason TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL,UNIQUE(user_id,target_type,target_id));
  CREATE TABLE IF NOT EXISTS moderation_log(id INTEGER PRIMARY KEY,admin_id INTEGER NOT NULL REFERENCES users(id),action TEXT NOT NULL,target_type TEXT NOT NULL,target_id INTEGER NOT NULL,created_at TEXT NOT NULL);`);
+ // Preserve existing accounts and display names while reserving normalized names.
+ // Legacy duplicate display names retain unique internal keys; new registrations cannot reuse them.
+ db.exec('BEGIN IMMEDIATE');
+ try {
+  if(!db.prepare('PRAGMA table_info(users)').all().some(column=>column.name==='nickname_key'))db.exec('ALTER TABLE users ADD COLUMN nickname_key TEXT');
+  const rows=db.prepare('SELECT id,nickname,nickname_key FROM users ORDER BY id').all();
+  const keys=new Set(rows.filter(row=>row.nickname_key).map(row=>row.nickname_key));
+  const update=db.prepare('UPDATE users SET nickname_key=? WHERE id=?');
+  for(const row of rows){if(row.nickname_key)continue;const base=nicknameStatus(row.nickname).key;const key=keys.has(base)?base+'\u0000legacy:'+row.id:base;update.run(key,row.id);keys.add(key)}
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_nickname_key_unique ON users(nickname_key)');
+  db.exec('COMMIT');
+ } catch(error) { db.exec('ROLLBACK'); db.close(); throw error; }
  if(!db.prepare('SELECT id FROM users WHERE email=?').get('concept@example.invalid')){
-  const id=db.prepare('INSERT INTO users(email,nickname,salt,password_hash,role) VALUES(?,?,?,?,?)').run('concept@example.invalid','星序觀測站','',crypto.randomBytes(64).toString('hex'),'editor').lastInsertRowid;
+  const id=db.prepare('INSERT INTO users(email,nickname,nickname_key,salt,password_hash,role) VALUES(?,?,?,?,?,?)').run('concept@example.invalid','星序觀測站',nicknameStatus('星序觀測站').key,'',crypto.randomBytes(64).toString('hex'),'editor').lastInsertRowid;
   const items=[
    ['第一個世界，從一片雲海開始。','歡迎來到星序！這是雲境之間的第一張世界概念圖。漂浮的群島、古老的星環，以及尚未有人抵達的天空。\n\n目前尚未製作遊戲，這裡先記錄世界觀、角色與美術方向。你最想探索畫面中的哪一個角落？\n\n圖片為本次網站生成的 AI 原創概念美術，非遊戲實機。','官方消息','sky','hero','2026-12-14T04:00:00Z'],
    ['旅人檔案 001｜追尋星光的白璃','銀髮、星盤，還有一張永遠沒有畫完的地圖。白璃是雲境之間的概念角色，一位試圖記錄整片天空的星圖師。\n\n服裝以象牙白、青綠與金色星軌為主。這一版想呈現的是溫柔、好奇與探索感。\n\n你會為她設計什麼樣的故事？本圖為 AI 生成角色概念美術。','官方消息','sky','character','2026-12-12T04:00:00Z'],
@@ -57,14 +70,23 @@ function createApp({dbFile=path.join(__dirname,'data','xingxu.sqlite')}={}){
    limit(req,'write',60);
   }
   if(route==='/me'&&req.method==='GET')return send(res,200,{user});
+  if(route==='/nickname-availability'&&req.method==='GET'){
+   limit(req,'nickname-check',120);const nickname=nicknameStatus(url.searchParams.get('nickname'));
+   if(!nickname.valid)fail(400,nickname.error);
+   const available=!db.prepare('SELECT id FROM users WHERE nickname_key=?').get(nickname.key);
+   return send(res,200,{available,message:available?'這個帳號名稱可以使用。':'此帳號名稱已被使用，請換一個。'});
+  }
   if((route==='/register'||route==='/login')&&req.method==='POST'){
    limit(req,'auth',12);const data=await body(req),email=text(data.email,3,254,'電子信箱').toLowerCase();
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))fail(400,'請輸入有效的電子信箱。');
-   const password=text(data.password,10,128,'密碼');
+   const password=route==='/register'?data.password:text(data.password,10,128,'密碼');
    if(route==='/register'){
-    const nickname=text(data.nickname,2,24,'暱稱');if(db.prepare('SELECT id FROM users WHERE email=?').get(email))fail(409,'此信箱已註冊，請登入。');
+    const policy=passwordStatus(password);if(!policy.valid)fail(400,'密碼不符合規則：'+policy.checks.filter(check=>!check.passed).map(check=>check.label).join('、')+'。');
+    const name=nicknameStatus(data.nickname);if(!name.valid)fail(400,name.error);const nickname=name.name;
+    if(db.prepare('SELECT id FROM users WHERE email=?').get(email))fail(409,'此信箱已註冊，請登入。');
+    if(db.prepare('SELECT id FROM users WHERE nickname_key=?').get(name.key))fail(409,'此帳號名稱已被使用，請換一個。');
     const salt=crypto.randomBytes(16).toString('hex'),passwordHash=(await scrypt(password,salt,64)).toString('hex');let result;
-    try{result=db.prepare('INSERT INTO users(email,nickname,salt,password_hash) VALUES(?,?,?,?)').run(email,nickname,salt,passwordHash)}catch(error){if(String(error.message).includes('UNIQUE'))fail(409,'此信箱已註冊，請登入。');throw error}
+    try{result=db.prepare('INSERT INTO users(email,nickname,nickname_key,salt,password_hash) VALUES(?,?,?,?,?)').run(email,nickname,name.key,salt,passwordHash)}catch(error){if(String(error.message).includes('users.nickname_key'))fail(409,'此帳號名稱已被使用，請換一個。');if(String(error.message).includes('UNIQUE'))fail(409,'此信箱已註冊，請登入。');throw error}
     setSession(res,Number(result.lastInsertRowid));return send(res,201,{user:{id:Number(result.lastInsertRowid),nickname,role:'member'}});
    }
    const account=db.prepare('SELECT * FROM users WHERE email=?').get(email);const derived=await scrypt(password,account?.salt||'dummy-salt-for-unknown-account',64);const expected=Buffer.from(account?.password_hash||'00'.repeat(64),'hex');

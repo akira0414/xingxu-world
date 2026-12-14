@@ -1,0 +1,29 @@
+#auth-form .field>label{display:block;font-size:12px;font-weight:600;margin-bottom:7px}
+#auth-form .field-help{font-size:11px;line-height:1.7;color:#7c8da1;margin:7px 0 0}
+#auth-form .field-status{font-size:11px;line-height:1.7;min-height:0;margin:6px 0 0;color:#718599}
+#auth-form .field-status:empty{margin:0}
+#auth-form .field-status[data-state=available],#auth-form .field-status[data-state=match]{color:#238373}
+#auth-form .field-status[data-state=taken],#auth-form .field-status[data-state=invalid],#auth-form .field-status[data-state=mismatch]{color:#b83e59}
+#auth-form input[aria-invalid=true]{border-color:#cf7890;background:#fffafb}
+.password-input-wrap{display:flex;position:relative;align-items:center}
+#auth-form .password-input-wrap input{padding-right:60px;width:100%}
+.password-toggle{position:absolute;right:6px;top:6px;bottom:6px;background:transparent;color:#398b9d;border-radius:4px;padding:0 9px;font-size:11px}
+.password-toggle:hover{background:#e9f3f5}
+.password-feedback{padding:15px 16px;background:#f7fafc;border:1px solid #e8eef3;border-radius:9px;margin:-4px 0 19px}
+.password-strength-heading{display:flex;justify-content:space-between;font-size:11px;color:#70859a;margin-bottom:8px}
+.password-strength-heading strong{font-weight:600}
+.password-strength{display:flex;gap:5px;margin-bottom:13px}
+.password-strength span{display:block;flex:1;height:5px;border-radius:4px;background:#e0e7ef;transition:background .18s}
+.password-strength[data-strength="1"] span:nth-child(-n+1){background:#d46c7a}
+.password-strength[data-strength="2"] span:nth-child(-n+2){background:#d8a54a}
+.password-strength[data-strength="3"] span:nth-child(-n+3){background:#4ca8af}
+.password-strength[data-strength="4"] span{background:#399c82}
+.password-rule-list{list-style:none;margin:0;padding:0;font-size:11px;line-height:1.9;color:#7a8b9f}
+.password-rule-list li{display:flex;gap:8px;align-items:baseline}
+.password-rule-list li:before{content:'○';font-size:11px;color:#9fadb9}
+.password-rule-list li[data-passed=true]{color:#287e71}
+.password-rule-list li[data-passed=true]:before{content:'✓';color:#287e71}
+.strength-note{font-size:10px;line-height:1.7;color:#8898aa;margin:9px 0 0}
+#auth-form #registration-status{font-size:10px;margin-top:10px;text-align:center}
+#nickname-retry{margin-top:5px;font-size:11px}
+#auth-form .form-error:empty{min-height:0;margin:0 0 15px}
