@@ -195,4 +195,8 @@ a[target="_blank"] > [data-icon="external"] { margin-inline-start: .4em; vertica
 @media (max-width: 650px) {
   .hero-copy { text-shadow: 0 1px 12px #0a2936; }
   .hero-copy .brand-button { text-shadow: none; }
+  .pages-demo .brand-hero { padding-bottom: 88px; }
+}
+@media (min-width: 651px) {
+  .pages-demo .hero-controls { bottom: 64px; }
 }
