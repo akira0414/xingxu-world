@@ -5,6 +5,8 @@
   "description": "星序品牌與玩家社群：客製化雙站原型",
   "scripts": {
     "start": "node server.cjs",
+    "start:mobile": "node scripts/mobile-local.cjs",
+    "snapshot": "node scripts/snapshot.cjs",
     "test": "node --test tests/*.test.cjs",
     "build:pages": "node scripts/build-pages.cjs"
   },

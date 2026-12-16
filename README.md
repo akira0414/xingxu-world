@@ -54,7 +54,7 @@
 ### 公開展示與開發流程
 
 - 靜態互動作品集提供訪客、會員、管理員三種身分，支援草稿、個人資料、追蹤、通知與管理模擬。
-- 無第三方執行相依套件，本機不需要額外安裝資料庫。
+- 使用 Sharp 處理玩家上傳圖片，SQLite 由 Node.js 內建提供。
 - GitHub Actions 在 Push／Pull Request 時執行測試，main 通過後發布 Pages。
 - 公開試用以七篇原創文章和新增的場景故事組成 36 篇貼文、12 個虛構身分、72 則留言。不讀取本機會員或資料庫。
 
@@ -110,6 +110,7 @@ flowchart LR
 git clone https://github.com/akira0414/xingxu-world.git
 Set-Location xingxu-world
 node --version
+npm ci
 npm start
 ```
 
@@ -119,10 +120,11 @@ npm start
 git clone https://github.com/akira0414/xingxu-world.git
 cd xingxu-world
 node --version
+npm ci
 npm start
 ```
 
-沒有第三方執行相依套件，不需要 npm install 或 API 金鑰。首次啟動會在 `data/xingxu.sqlite` 建立資料庫及七篇範例貼文。
+本機瀏覽無須 API 金鑰。手機測試與獨立測試資料庫請見 [App 串接指南](docs/mobile.md)。首次啟動會在 `data/xingxu.sqlite` 建立資料庫及七篇範例貼文。
 
 | 頁面 | 本機網址 |
 | --- | --- |

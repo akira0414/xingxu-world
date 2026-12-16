@@ -187,11 +187,14 @@ function createTrial(seeds, now = Date.now()) {
   for (let i = 0; i < 10; i++)
     logs.push({ date: time(i + 1), action: '審閱', target: 'post #' + (i + 1), actor: 2 });
   users[1].saved.add(3);
-  users[1].notices = Array.from({ length: 8 }, (_, i) => ({
-    actor: i + 3,
-    action: ['喜歡你的作品', '留言', '追蹤了你', '回覆'][i % 4],
-    post: i % 4 === 2 ? undefined : 7,
-  }));
+  users[1].notices = Array.from({ length: 8 }, (_, i) => {
+    const actor = i + 3;
+    const action = ['喜歡你的作品', '留言', '追蹤了你', '回覆'][i % 4];
+    const comment = action === '留言' || action === '回覆'
+      ? comments.find(item => item.author === actor)
+      : undefined;
+    return { actor, action, post: action === '追蹤了你' ? undefined : comment?.post ?? 7, comment: comment?.id };
+  });
   const catalog = ['雲境之間', '夜航紀事', '白璃', '墨舟'].map((name, id) => ({
     id,
     name,

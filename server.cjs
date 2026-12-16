@@ -284,14 +284,14 @@ function createApp({dbFile=process.env.XINGXU_DB||path.join(__dirname,'data','xi
  const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   try{
-   const host=req.headers.host||'';if((publicOrigin?'https://'+host!==publicOrigin:!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)))fail(403,'本機測試站僅接受 localhost 連線。');
+   const host=req.headers.host||'';if((publicOrigin?'https://'+host!==publicOrigin:!/^(127\.0\.0\.1|10\.0\.2\.2|localhost)(:\d+)?$/.test(host)))fail(403,'本機測試站僅接受 localhost 連線。');
    const url=new URL(req.url,'http://'+host);
    if(url.pathname.startsWith('/api/'))return await api(req,res,url);
    if(!['GET','HEAD'].includes(req.method))fail(405,'不支援的請求方式。');
    const pathname=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);
-   if(pathname.endsWith('.html')&&!['/index.html','/atlas.html','/trial.html','/community.html','/admin.html','/404.html'].includes(pathname)){
+   if(pathname.endsWith('.html')&&!['/index.html','/atlas.html','/trial.html','/community.html','/admin.html'].includes(pathname)){
     res.writeHead(404,{'Content-Type':'text/html; charset=utf-8'});
-    return res.end(fs.readFileSync(path.join(__dirname,'404.html'),'utf8').replace('/xingxu-world/','/'));
+    return res.end(fs.readFileSync(path.join(__dirname,'404.html'),'utf8').replaceAll('/xingxu-world/','/'));
    }
    if(!/^\/(index\.html|trial\.html|atlas\.html|404\.html|community\.html|admin\.html|assets\/[a-zA-Z0-9_.-]+)$/.test(pathname))fail(404,'找不到這個檔案。');
    const file=path.join(__dirname,pathname);if(!fs.existsSync(file)||!fs.statSync(file).isFile())fail(404,'找不到這個檔案。');

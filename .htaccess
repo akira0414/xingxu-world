@@ -1,0 +1,7 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(data|node_modules|\.git)(/|$) - [F,NC]
+</IfModule>
+<FilesMatch "(?i)(^\.env|\.sqlite(?:-wal|-shm)?$|\.cjs$)">
+  Require all denied
+</FilesMatch>

@@ -29,7 +29,7 @@ for (const file of ['index.html', 'community.html', 'admin.html', 'trial.html', 
       : source;
   fs.writeFileSync(
     path.join(out, file),
-    file === '404.html' ? html.replace('/xingxu-world/', '/' + repository.split('/')[1] + '/') : html,
+    file === '404.html' ? html.replaceAll('/xingxu-world/', '/' + repository.split('/')[1] + '/') : html,
   );
 }
 fs.writeFileSync(

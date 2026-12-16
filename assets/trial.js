@@ -305,7 +305,7 @@
  <header>${link('<b>✧ 星序</b> <small>XINGXU</small>', {}, 'wordmark')}
  <form id="search">${field('q', q.q, 'type="search" maxlength="120" aria-label="' + tr('搜尋') + '" placeholder="' + tr('搜尋作品與作者') + '"')}<button aria-label="${tr('搜尋')}">${icon('search')}</button></form>
  ${btn(L('EN', '繁中'), 'language')}${btn('', 'theme')}
- ${me ? link(icon('flag') + (count || ''), { view: 'notices' }, 'alerts') + link(img(me.avatar, 'face') + esc(me.name), { view: 'mine' }, 'author') : btn(tr('體驗會員'), 'role', 1, 'primary')}
+ ${me ? notificationMenu(count) + link(img(me.avatar, 'face') + esc(me.name), { view: 'mine' }, 'author') : btn(tr('體驗會員'), 'role', 1, 'primary')}
  ${admin ? link(tr('社群管理'), { admin: 'overview' }, 'pill') : ''}</header>
  <div class="layout ${home ? '' : 'wide'}">${navigation()}<main id="content" tabindex="-1">${main}</main>${home ? aside() : ''}</div>
  <footer>© 2026 XINGXU · ${tr('互動展示')} · AI concept art　<a href="atlas.html?info=rules" target="_blank">${tr('社群約定')}</a></footer>
@@ -318,7 +318,6 @@
       if (previewImage) document.querySelector('#upload').innerHTML = img(previewImage);
     }
     updateThemeButton();
-    app.querySelector('.alerts')?.setAttribute('aria-label', tr('通知中心'));
     document.title = (app.querySelector('main h1')?.textContent || tr('星序社群')) + ' · XINGXU';
   }
   function aside() {
@@ -506,19 +505,39 @@
     };
     return `<h1>${esc(tr(personal[q.view] || ''))}</h1>${Object.hasOwn(views, q.view) ? views[q.view]() : empty()}`;
   }
-  function notifications() {
+  function notificationList(items) {
     const icons = { 喜歡你的作品: 'heart', 追蹤了你: 'person', 留言: 'comment', 回覆: 'comment' };
-    return `<section class="notification-center">
-      <div class="notification-heading"><h1>${tr('通知中心')}</h1>${me.notices.some(n => !n.read) ? btn(tr('全部已讀'), 'read') : ''}</div>
-      ${me.notices.length ? `<ul class="notice-list">${me.notices.map(n => {
+    return items.length ? `<ul class="notice-list">${items.map(n => {
         const actor = users[n.actor];
         const post = find(posts, n.post);
+        const comment = find(comments, n.comment);
+        const hasComment = n.action === '留言' || n.action === '回覆';
+        const preview = visible(post)
+          ? (hasComment ? (visible(comment) ? esc(tr(comment.body)) : L('留言已無法顯示', 'Comment unavailable')) : title(post))
+          : '';
+
         const summary = `<span class="notice-avatar">${img(actor.avatar, 'face')}<span class="notice-badge" data-kind="${icons[n.action] || 'comment'}">${icon(icons[n.action] || 'comment')}</span></span>
-          <span class="notice-copy">${n.read ? '' : `<span class="notice-status">${L('未讀', 'Unread')}</span>`}
+          <span class="notice-copy">
           <span><strong>${esc(actor.name)}</strong> <span class="notice-action">${tr(n.action)}</span></span>
-          ${visible(post) ? `<span class="notice-preview">${title(post)}</span>` : ''}</span>`;
+          ${preview ? `<span class="notice-preview">${preview}</span>` : ''}</span>
+          <span class="notice-status">${n.read ? L('已讀', 'Read') : L('未讀', 'Unread')}</span>`;
         return `<li class="notice-row${n.read ? '' : ' notice-unread'}">${link(summary, visible(post) ? { post: post.id } : { user: n.actor })}</li>`;
-      }).join('')}</ul>` : empty(L('目前沒有通知', 'No notifications yet'))}
+      }).join('')}</ul>` : empty(L('目前沒有通知', 'No notifications yet'));
+  }
+  function notificationMenu(count) {
+    return `<div class="notification-menu">
+      <button type="button" class="alerts" aria-expanded="false" aria-controls="notification-panel" aria-label="${tr('通知中心')}${count ? ` (${count} ${L('則未讀', 'unread')})` : ''}">${icon('bell')}${count || ''}</button>
+      <section id="notification-panel" class="notification-panel" aria-labelledby="notification-panel-title" hidden>
+        <h2 id="notification-panel-title">${tr('通知中心')}</h2>
+        <div class="notification-scroll">${notificationList(me.notices.slice(0, 8))}</div>
+        ${link(L('查看全部', 'View all'), { view: 'notices' }, 'notification-all')}
+      </section>
+    </div>`;
+  }
+  function notifications() {
+    return `<section class="notification-center">
+      <div class="notification-heading"><h1>${tr('通知中心')}</h1>${me.notices.some(n => !n.read) ? btn(tr('全部已讀'), 'read') : ''}</div>
+      ${notificationList(me.notices)}
     </section>`;
   }
   function editable(p) {
@@ -738,8 +757,8 @@
     render();
     notify(tr(label));
   }
-  function inform(id, action, post) {
-    if (id !== me.id) users[id].notices.unshift({ actor: me.id, action, post });
+  function inform(id, action, post, comment) {
+    if (id !== me.id) users[id].notices.unshift({ actor: me.id, action, post, comment });
   }
   function act(action, id) {
     const p = find(posts, id),
@@ -827,7 +846,25 @@
   popup.addEventListener('close', () => {
     pending = null;
   });
+  function setNotificationMenu(button, open) {
+    button.setAttribute('aria-expanded', String(open));
+    document.getElementById('notification-panel').hidden = !open;
+  }
+  document.addEventListener('keydown', event => {
+    const button = app.querySelector('.alerts[aria-expanded="true"]');
+    if (event.key !== 'Escape' || !button) return;
+    setNotificationMenu(button, false);
+    button.focus();
+  });
   document.addEventListener('click', (event) => {
+    const alerts = app.querySelector('.alerts');
+    if (alerts && event.target.closest('.alerts') === alerts) {
+      setNotificationMenu(alerts, alerts.getAttribute('aria-expanded') !== 'true');
+      return;
+    }
+    if (alerts?.getAttribute('aria-expanded') === 'true' && !event.target.closest('.notification-menu')) {
+      setNotificationMenu(alerts, false);
+    }
     const a = event.target.closest('a[href^="?"]'),
       b = event.target.closest('button[data-act]');
     if (a && !a.target && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
@@ -912,8 +949,9 @@
     if (f.id === 'comment') {
       const p = find(posts, q.post);
       if (!visible(p) || !d.body.trim()) return;
+      const commentId = db.next++;
       comments.push({
-        id: db.next++,
+        id: commentId,
         post: p.id,
         body: d.body.trim(),
         author: me.id,
@@ -921,7 +959,7 @@
         reply: reply?.author,
       });
       unsent.delete(me.id + ':' + p.id);
-      inform(reply?.author ?? p.author, reply ? '回覆' : '留言', p.id);
+      inform(reply?.author ?? p.author, reply ? '回覆' : '留言', p.id, commentId);
       reply = null;
     }
     if (f.id === 'report') {
