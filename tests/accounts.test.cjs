@@ -74,7 +74,15 @@ test('直接 API 註冊也須滿足密碼規則，無法靠移除前端驗證繞
 test('舊資料庫自動遷移並保留既有帳號、顯示名稱與舊密碼登入',async t=>{
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),'xingxu-accounts-'));
   const file=path.join(directory,'legacy.sqlite');
-  t.after(()=>{for(const suffix of ['','-wal','-shm'])fs.rmSync(file+suffix,{force:true});fs.rmdirSync(directory)});
+  t.after(()=>{
+    const copies=fs.readdirSync(directory).filter(name=>name.startsWith('legacy.sqlite.before-mobile-'));
+    assert.equal(copies.length,1);
+    const original=path.join(directory,copies[0]);
+    const snapshot=new DatabaseSync(original,{readOnly:true});
+    assert.ok(snapshot.prepare('SELECT COUNT(*) AS n FROM users').get().n>0);
+    snapshot.close();
+    fs.rmSync(original);
+    for(const suffix of ['','-wal','-shm'])fs.rmSync(file+suffix,{force:true});fs.rmdirSync(directory)});
   const legacy=new DatabaseSync(file);
   legacy.exec("CREATE TABLE users(id INTEGER PRIMARY KEY,email TEXT UNIQUE NOT NULL,nickname TEXT NOT NULL,salt TEXT NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'member')");
   const salt='legacy-test-salt',password='lowercaseonly12';

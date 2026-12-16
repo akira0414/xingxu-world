@@ -37,3 +37,11 @@
 .auth-line span { display: inline-grid; place-items: center; width: 31px; height: 24px; border-radius: 50%; background: #fff; color: #087a3b; }
 .auth-facebook { background: #0866ff; color: #fff; font-size: 1.65rem; }
 #auth-provider-status:empty { margin: 0; }
+
+#auth-name-status:empty,#auth-name-status{display:block;min-height:18px}
+
+#reset-password .field:has(+ .field-status:not(:empty)) { margin-bottom: 4px; }
+#reset-password .field-status { color: var(--danger); font-size: .8125rem; margin: 0 0 12px; }
+#reset-password .field-status:empty { display: none; }
+#reset-password input[aria-invalid="true"] { border-color: var(--danger); }
+#recover-send { margin-bottom: 18px; }

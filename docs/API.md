@@ -24,6 +24,8 @@
 | POST | /registration-code | 寄發六位數驗證碼，成功 200 |
 | POST | /register | 建立會員並登入，成功 201 |
 | POST | /login | 登入，成功 200 |
+| POST | /password/forgot | 傳入 email，已啟用寄信時統一回覆 200，重寄需間隔 60 秒 |
+| POST | /password/reset | 傳入 email、code、password，成功後撤銷該帳號所有登入狀態。驗證碼有效十分鐘、最多五次驗證，與註冊碼分開 |
 | POST | /logout | 清除目前工作階段 |
 
 先以 `{ "email": "traveler@example.test" }` 呼叫 `/registration-code`。驗證碼綁定信箱，十分鐘內有效，成功註冊後失效。驗證失敗回傳 422。暱稱由伺服器產生，也可提交選填的 `nickname`。
@@ -48,6 +50,9 @@
 | GET | /posts/:id | post 與 comments，不存在或隱藏時 404 |
 | POST | /posts | 會員發布，回傳 201 與 id |
 | POST | /posts/:id/comments | 會員留言，回傳 201 |
+| PATCH | /posts/:id | 僅作者可更新可見的非範例貼文，欄位同新增 |
+| DELETE | /posts/:id | 僅作者可刪除自己的可見貼文，清空內文並標記為不可恢復 |
+| DELETE | /comments/:id | 僅作者可刪除自己的可見留言 |
 | POST | /posts/:id/like | 切換喜歡，回傳 active |
 | POST | /posts/:id/bookmark | 切換收藏，回傳 active |
 
@@ -85,7 +90,7 @@
 | 方法 | 路徑 | 說明 |
 | --- | --- | --- |
 | POST | /reports | 會員檢舉貼文或留言，成功 201 |
-| GET | /admin | 管理員讀取 reports 與 hidden |
+| GET | /admin | 管理員讀取 reports、hidden、stats 與最近 50 筆 logs |
 | POST | /admin/reports/:id | 管理員隱藏內容或不予處置 |
 | POST | /admin/restore | 管理員恢復顯示 |
 

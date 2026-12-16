@@ -86,4 +86,28 @@ test('雙站網站與社群完整流程',async t=>{
   assert.equal((await post(member,'/api/login',{email:'traveler@example.test',password:'UniqueTestPassword123!'})).status,200);
   assert.equal((await member('/api/posts/1/like',{method:'POST',body:{},origin:'https://unrelated.example'})).status,403);
  });
+ await t.test('僅限作者編輯、刪除，刪除的文字無法由審核功能還原',async()=>{
+  const route='/api/posts/'+createdId;
+  const edit={method:'PATCH',body:{title:'新的標題',category:'討論',world:'sky',image:'hero',body:'修改過的文章內容'}};
+  assert.equal((await admin(route,edit)).status,404);
+  assert.equal((await member(route,edit)).status,200);
+  assert.equal((await guest(route)).data.post.title,edit.body.title);
+  for(const [kind,id] of [['comment',commentId],['post',createdId]]){
+   const path='/api/'+kind+'s/'+id;
+   assert.equal((await admin(path,{method:'DELETE'})).status,404);
+   assert.equal((await member(path,{method:'DELETE'})).status,200);
+   assert.equal((await post(admin,'/api/admin/restore',{type:kind,id})).status,404);
+  }
+  assert.equal((await guest(route)).status,404);
+ });
+ await t.test('密碼重設驗證碼單次有效，撤銷舊工作階段',async()=>{
+  const email='traveler@example.test',password='UniqueNewTestPassword123!';
+  assert.equal((await post(guest,'/api/password/forgot',{email})).status,200);
+  const code=codes.get(email);
+  assert.equal((await post(guest,'/api/password/reset',{email,code:'----',password})).status,422);
+  assert.equal((await post(guest,'/api/password/reset',{email,code,password})).status,200);
+  assert.equal((await post(guest,'/api/password/reset',{email,code,password})).status,422);
+  assert.equal((await member('/api/me')).data.user,null);
+  assert.equal((await post(member,'/api/login',{email,password})).status,200);
+ });
 });

@@ -23,9 +23,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
+      - run: npm ci
       - name: Run API and Pages tests
         run: npm test
-      - name: Build read-only public demo
+      - name: Build interactive public demo
         run: npm run build:pages
       - name: Configure Pages
         if: github.event_name != 'pull_request'

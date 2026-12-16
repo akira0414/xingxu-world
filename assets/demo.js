@@ -27,8 +27,4 @@
   if(match){const post=posts.find(post=>post.id===Number(match[1]));if(!post)throw Object.assign(new Error('找不到這篇概念貼文。'),{status:404});return {post,comments:[]}}
   throw new Error(message);
  };
- const notice=document.createElement('aside');notice.className='demo-notice';notice.setAttribute('aria-label','展示模式說明');
- const text=document.createElement('span');text.textContent='GitHub Pages 展示版 · 可瀏覽、搜尋與切換世界；會員與發文需在本機執行。';
- const link=document.createElement('a');link.textContent='原始碼與啟動說明';link.target='_blank';link.rel='noopener';link.href='https://github.com/'+window.XINGXU_DEMO.repository+'#快速開始';
- notice.append(text,link);document.body.append(notice);document.body.classList.add('pages-demo');
 })();

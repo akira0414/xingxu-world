@@ -1,0 +1,179 @@
+.museum,
+.archive {
+  background: #f4f6f0;
+  color: #18424a;
+  font-family: Georgia, 'Microsoft JhengHei', serif;
+}
+.museum {
+  padding: 90px 8vw;
+  text-align: center;
+}
+.museum h2,
+.archive h1 {
+  font-size: clamp(32px, 4vw, 64px);
+  letter-spacing: 0.08em;
+  margin: 12px 0 32px;
+}
+.museum small,
+.archive small {
+  letter-spacing: 0.2em;
+  font: 12px system-ui;
+  color: #46757b;
+}
+.triptych {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 28px 0 56px;
+}
+.triptych a,
+.triptych button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 16px;
+  text-align: left;
+  color: inherit;
+}
+.triptych img {
+  width: 100%;
+  aspect-ratio: 2;
+  object-fit: cover;
+  margin-bottom: 12px;
+  border-radius: 3px;
+  transition: transform 0.3s;
+}
+.triptych :is(a, button):hover img {
+  transform: translateY(-5px);
+}
+.bio {
+  margin-left: 18px;
+  text-decoration: underline;
+}
+.brand-footer > div,
+.dialog-actions {
+  flex-wrap: wrap;
+}
+.archive header,
+.archive footer,
+.archive nav,
+.links,
+#viewer div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.archive header,
+#viewer div {
+  justify-content: space-between;
+}
+.archive header,
+.archive footer {
+  padding: 24px 6%;
+  background: #153840;
+  color: #f6f6ea;
+}
+.archive footer {
+  justify-content: center;
+}
+.archive header small {
+  color: white;
+}
+.archive button {
+  border: none;
+  background: none;
+}
+.archive main {
+  width: min(88%, 1320px);
+  margin: 64px auto;
+  min-height: 62vh;
+}
+.archive p {
+  font-size: 18px;
+  max-width: 700px;
+  line-height: 2;
+}
+.archive a:hover {
+  color: #bb9350;
+}
+.folio {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  align-items: center;
+  gap: 5vw;
+}
+.folio img {
+  width: 100%;
+  box-shadow: 0 24px 50px #09253125;
+}
+.links {
+  padding: 28px 0;
+  border-bottom: 1px solid #c3dad6;
+}
+#viewer {
+  width: min(94vw, 1240px);
+  background: #112d34;
+  color: white;
+  padding: 12px;
+}
+#viewer img {
+  width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+}
+#viewer button {
+  font-size: 26px;
+  padding: 0 20px;
+}
+#viewer > button {
+  float: right;
+}
+[data-theme='dark'] .archive {
+  background: #10242b;
+  color: #d9f3ef;
+}
+[data-theme='dark'] .archive small {
+  color: #a9d9d7;
+}
+@media (max-width: 920px) {
+  .folio {
+    grid-template-columns: 1fr;
+  }
+  .triptych {
+    grid-template-columns: 1fr 1fr;
+  }
+  .archive nav {
+    order: 3;
+    gap: 14px;
+  }
+  .archive header {
+    gap: 10px;
+  }
+  .bio {
+    display: inline-block;
+    margin: 5px;
+  }
+  .museum {
+    padding: 60px 6%;
+  }
+}
+@media (max-width: 600px) {
+  .triptych {
+    grid-template-columns: 1fr;
+  }
+  .archive main {
+    margin: 32px auto;
+  }
+  .archive nav,
+  .links {
+    font-size: 13px;
+    gap: 12px;
+  }
+}
+
+.archive .links a[aria-current="page"] {
+  color: #fff;
+  background: #18424a;
+  font-weight: 700;
+}

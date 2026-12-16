@@ -214,3 +214,29 @@ a[target="_blank"] > [data-icon="external"] { margin-inline-start: .4em; vertica
 @media (min-width: 651px) {
   .pages-demo .hero-controls { bottom: 64px; }
 }
+
+.quick-tools{display:none}
+@media(max-width:1200px){.quick-tools{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.quick-tools>*{border:0;color:inherit;background:transparent;font-size:13px;padding:7px}}
+.overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:15px}.overview-grid>div{padding:18px;border-radius:14px;background:#5293a51a}.overview-grid strong{display:block;font-size:26px}.detail-actions{flex-wrap:wrap}
+
+
+.community-header .community-logo:is(:hover, :active) { background: transparent; }
+.community-site .post-grid:is([data-layout="news"], [data-layout="discussions"], [data-layout="events"]) { grid-template-columns: minmax(0, 1fr); }
+.community-site .post-grid:is([data-layout="news"], [data-layout="guides"]) .post-card {
+  display: grid;
+  grid-template-columns: minmax(76px, 28%) minmax(0, 1fr);
+  align-items: start;
+}
+.community-site .post-grid:is([data-layout="news"], [data-layout="guides"]) .post-cover img { height: auto; aspect-ratio: 4 / 3; }
+.community-site .post-grid[data-layout="guides"] { grid-template-columns: minmax(0, 1fr); }
+.community-site .post-grid[data-layout="guides"] .post-card { grid-template-columns: minmax(76px, 18%) minmax(0, 1fr); }
+.community-site .post-grid[data-layout="discussions"] .post-cover { display: none; }
+.community-site .post-grid[data-layout="gallery"] .post-cover img { height: auto; aspect-ratio: 4 / 3; }
+.community-site .post-grid[data-layout="events"] .post-cover img { height: auto; aspect-ratio: 3 / 1; }
+@media (max-width: 480px) {
+  .community-site .post-grid[data-layout="events"] .post-cover img { aspect-ratio: 2 / 1; }
+  .community-site .post-grid:is([data-layout="news"], [data-layout="guides"]) .cover-ai { display: none; }
+}
+
+.community-site :is(.detail-actions .report-button, .comment-report) { color: var(--danger); }
+.community-site button[data-react="like"][aria-pressed="true"] svg { fill: currentColor; }

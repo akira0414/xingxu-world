@@ -1,6 +1,30 @@
 (() => {
 const messages = Object.fromEntries(
-  `星序 XINGXU｜讓想像，在世界中甦醒|XINGXU · Where imagination awakens
+  `數據總覽|Overview
+會員|Members
+貼文|Posts
+留言|Comments
+操作紀錄|Audit log
+世界探索|Explore worlds
+忘記密碼？|Forgot password?
+重設密碼|Reset password
+新密碼|New password
+若信箱已註冊，請於十分鐘內輸入驗證碼。|If registered, enter the code within ten minutes.
+密碼已重設，請重新登入。|Password reset. Please sign in again.
+編輯|Edit
+刪除|Delete
+確定刪除？|Confirm deletion?
+影音與美術|Art & film
+角色圖鑑|Characters
+世界檔案|World guide
+美術圖集|Gallery
+精選玩家創作|Community selections
+互動試用|Interactive demo
+互動試用 ↗|Interactive demo ↗
+常見問題|FAQ
+社群約定|Guidelines
+暱稱|Display name
+星序 XINGXU｜讓想像，在世界中甦醒|XINGXU · Where imagination awakens
 跳至內容|Skip to content
 跳至社群內容|Skip to the community feed
 星序|Xingxu
@@ -189,6 +213,9 @@ AI 生成內容請清楚註明。|Label AI-generated content clearly.
 驗證碼錯誤或已失效，請重新確認或寄送。|The code is incorrect or expired. Check it or request a new one.
 請等待一分鐘後再寄送驗證碼。|Wait one minute before requesting another code.
 目前無法寄送驗證碼，請稍後再試。|Could not send a verification code. Try again later.
+社群試玩|Community demo
+開始社群試玩|Try the community demo
+使用範例資料體驗社群功能，重新整理後會還原。|Explore community features with sample data. Reloading resets your changes.
 登入星序|Sign in to Xingxu
 符合全部規則後即可建立帳號。|Meet the requirements to create your account.
 本機測試帳號 · 尚未提供信箱驗證或密碼重設。|Local test accounts · Email verification and password reset are unavailable.
