@@ -251,26 +251,33 @@
         ),
       )
       .join('');
-    const my = Object.entries(personal)
-      .map(([view, name], i) =>
-        link(
-          icon(['news', 'bookmark', 'edit', 'heart', 'flag', 'settings'][i]) + tr(name),
-          { view },
-          view === q.view ? 'active' : '',
-        ),
-      )
-      .join('');
-    return `<nav class="rail">${
+    return `<button type="button" class="rail-toggle" aria-controls="community-rail" aria-expanded="false">
+      ${icon('menu')}${q.admin && admin ? L('管理導覽', 'Management menu') : L('社群導覽', 'Community menu')}${icon('chevrons-down')}
+    </button><nav id="community-rail" class="rail" aria-label="${q.admin && admin ? L('管理導覽', 'Management menu') : L('社群導覽', 'Community menu')}">${
       q.admin && admin
         ? link('← ' + tr('返回社群'), {}) +
           Object.entries(tabs)
             .map(([admin, label]) => link(tr(label), { admin }, admin === q.admin ? 'active' : ''))
             .join('')
-        : categoriesNav +
-          '<small>' + tr('我的空間') + '</small>' +
-          my +
-          (admin ? link(tr('社群管理'), { admin: 'overview' }) : '')
+        : categoriesNav + (admin ? link(tr('社群管理'), { admin: 'overview' }) : '')
     }${link(icon('spark') + tr('世界與角色'), { view: 'catalog' })}</nav>`;
+  }
+  function dockNavigation(count) {
+    const items = [
+      ['home', 'home', '首頁', {}],
+      ['explore', 'search', '探索', { view: 'explore' }],
+      ['write', 'edit', '發文', { view: 'write' }],
+      ['notices', 'bell', '通知', { view: 'notices' }],
+      ['mine', 'person', '我的', { view: 'mine' }],
+    ];
+    const current = q.admin ? ''
+      : ['write', 'notices'].includes(q.view) ? q.view
+      : Object.hasOwn(personal, q.view) || q.user ? 'mine'
+      : q.view === 'explore' || q.view === 'catalog' || q.category || q.q || (q.world && q.world !== 'all') ? 'explore'
+      : 'home';
+    return `<nav class="dock" aria-label="${L('快捷導覽', 'Quick navigation')}">${items.map(([id, glyph, name, route]) =>
+      link(icon(glyph) + tr(name) + (id === 'notices' ? count || '' : ''), route, id === current ? 'active' : ''),
+    ).join('')}</nav>`;
   }
   function updateThemeButton() {
     const button = app.querySelector('header [data-act=theme]');
@@ -305,11 +312,11 @@
  <header>${link('<b>✧ 星序</b> <small>XINGXU</small>', {}, 'wordmark')}
  <form id="search">${field('q', q.q, 'type="search" maxlength="120" aria-label="' + tr('搜尋') + '" placeholder="' + tr('搜尋作品與作者') + '"')}<button aria-label="${tr('搜尋')}">${icon('search')}</button></form>
  ${btn(L('EN', '繁中'), 'language')}${btn('', 'theme')}
- ${me ? notificationMenu(count) + link(img(me.avatar, 'face') + esc(me.name), { view: 'mine' }, 'author') : btn(tr('體驗會員'), 'role', 1, 'primary')}
+ ${me ? notificationMenu(count) + accountMenu() : btn(tr('體驗會員'), 'role', 1, 'primary')}
  ${admin ? link(tr('社群管理'), { admin: 'overview' }, 'pill') : ''}</header>
  <div class="layout ${home ? '' : 'wide'}">${navigation()}<main id="content" tabindex="-1">${main}</main>${home ? aside() : ''}</div>
  <footer>© 2026 XINGXU · ${tr('互動展示')} · AI concept art　<a href="atlas.html?info=rules" target="_blank">${tr('社群約定')}</a></footer>
- <nav class="dock">${link(icon('home') + tr('首頁'), {})}${link(icon('search') + tr('探索'), { view: 'explore' })}${link(icon('edit') + tr('發文'), { view: 'write' })}${link(icon('flag') + tr('通知') + (count || ''), { view: 'notices' })}${link(icon('settings') + tr('我的'), { view: 'mine' })}</nav>`;
+ ${dockNavigation(count)}`;
     if (old && last === JSON.stringify(q) && document.getElementById('editor')) {
       const form = document.getElementById('editor');
       if (writing.dataset.dirty) form.dataset.dirty = 'yes';
@@ -321,7 +328,7 @@
     document.title = (app.querySelector('main h1')?.textContent || tr('星序社群')) + ' · XINGXU';
   }
   function aside() {
-    return `<aside><section class="panel">${me ? author(me.id) : '<small>WELCOME</small>'}<h3>${me ? tr('我的空間') : tr('嗨，未來的旅人。')}</h3>${me ? link(icon('bookmark') + tr('我的收藏'), { view: 'saved' }, 'space-shortcut') : btn(tr('切換身分'), 'choose', '', 'primary')}</section>
+    return `<aside>${me ? '' : `<section class="panel"><small>WELCOME</small><h3>${tr('嗨，未來的旅人。')}</h3>${btn(tr('切換身分'), 'choose', '', 'primary')}</section>`}
  <section class="panel topic-panel"><h3>${tr('熱門話題')}</h3>${['白璃', '夜航', '世界觀', '創作'].map((k) => link('# ' + tr(k) + '　' + posts.filter((p) => visible(p) && matches(p, k)).length, { q: k })).join('')}</section>
  <section class="panel creator-panel"><h3>${tr('推薦創作者')}</h3>${users
    .slice(3, 6)
@@ -457,7 +464,7 @@
   function space() {
     if (q.view === 'catalog') return '<h1>' + tr('世界與角色') + '</h1>' + catalog();
     if (q.view === 'explore')
-      return `<h1>${tr('探索')}</h1><div class="grid">${categories.map((c, i) => link(img('art' + i, 'cover') + '<h3>' + tr(c) + '</h3>', { category: c }, 'panel')).join('')}</div>${aside()}`;
+      return `<h1>${tr('探索')}</h1><div class="grid explore-grid">${categories.map((c, i) => link(img('art' + i, 'cover') + '<h3>' + tr(c) + '</h3>', { category: c }, 'panel')).join('')}</div>${aside()}`;
     if (!me) return gate();
     if (me.suspended) return empty(tr('帳號已停權'));
     if (q.view === 'write') return editor();
@@ -525,13 +532,26 @@
       }).join('')}</ul>` : empty(L('目前沒有通知', 'No notifications yet'));
   }
   function notificationMenu(count) {
-    return `<div class="notification-menu">
-      <button type="button" class="alerts" aria-expanded="false" aria-controls="notification-panel" aria-label="${tr('通知中心')}${count ? ` (${count} ${L('則未讀', 'unread')})` : ''}">${icon('bell')}${count || ''}</button>
+    return `<div class="header-menu notification-menu">
+      <button type="button" class="alerts" data-header-toggle aria-expanded="false" aria-controls="notification-panel" aria-label="${tr('通知中心')}${count ? ` (${count} ${L('則未讀', 'unread')})` : ''}">${icon('bell')}${count || ''}</button>
       <section id="notification-panel" class="notification-panel" aria-labelledby="notification-panel-title" hidden>
         <h2 id="notification-panel-title">${tr('通知中心')}</h2>
         <div class="notification-scroll">${notificationList(me.notices.slice(0, 8))}</div>
         ${link(L('查看全部', 'View all'), { view: 'notices' }, 'notification-all')}
       </section>
+    </div>`;
+  }
+  function accountMenu() {
+    const icons = { mine: 'news', saved: 'bookmark', drafts: 'edit', following: 'heart', notices: 'bell', settings: 'settings' };
+    const links = Object.entries(personal).map(([view, label]) =>
+      link(icon(icons[view]) + tr(label), { view }, q.view === view ? 'active' : ''),
+    ).join('');
+    return `<div class="header-menu account-menu">
+      <button type="button" class="author" data-header-toggle aria-controls="account-panel" aria-expanded="false" aria-label="${L('帳號選單', 'Account menu')}">${img(me.avatar, 'face')}${esc(me.name)}</button>
+      <div id="account-panel" class="notification-panel account-panel" hidden>
+        ${links}
+        ${btn(icon('logout') + tr('登出'), 'role', 'guest')}
+      </div>
     </div>`;
   }
   function notifications() {
@@ -846,24 +866,38 @@
   popup.addEventListener('close', () => {
     pending = null;
   });
-  function setNotificationMenu(button, open) {
+  function setHeaderMenu(button, open) {
     button.setAttribute('aria-expanded', String(open));
-    document.getElementById('notification-panel').hidden = !open;
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !open;
   }
   document.addEventListener('keydown', event => {
-    const button = app.querySelector('.alerts[aria-expanded="true"]');
-    if (event.key !== 'Escape' || !button) return;
-    setNotificationMenu(button, false);
+    if (event.key !== 'Escape') return;
+    const railToggle = app.querySelector('.rail-toggle[aria-expanded="true"]');
+    if (railToggle && railToggle.getClientRects().length &&
+        event.target.closest('.rail, .rail-toggle')) {
+      railToggle.setAttribute('aria-expanded', 'false');
+      railToggle.focus();
+      return;
+    }
+    const button = app.querySelector('[data-header-toggle][aria-expanded="true"]');
+    if (!button) return;
+    setHeaderMenu(button, false);
     button.focus();
   });
   document.addEventListener('click', (event) => {
-    const alerts = app.querySelector('.alerts');
-    if (alerts && event.target.closest('.alerts') === alerts) {
-      setNotificationMenu(alerts, alerts.getAttribute('aria-expanded') !== 'true');
+    const railToggle = event.target.closest('.rail-toggle');
+    if (railToggle) {
+      railToggle.setAttribute('aria-expanded', String(railToggle.getAttribute('aria-expanded') !== 'true'));
       return;
     }
-    if (alerts?.getAttribute('aria-expanded') === 'true' && !event.target.closest('.notification-menu')) {
-      setNotificationMenu(alerts, false);
+    const toggle = event.target.closest('[data-header-toggle]');
+    const openToggle = app.querySelector('[data-header-toggle][aria-expanded="true"]');
+    if (openToggle && !openToggle.closest('.header-menu').contains(event.target)) {
+      setHeaderMenu(openToggle, false);
+    }
+    if (toggle) {
+      setHeaderMenu(toggle, toggle.getAttribute('aria-expanded') !== 'true');
+      return;
     }
     const a = event.target.closest('a[href^="?"]'),
       b = event.target.closest('button[data-act]');
